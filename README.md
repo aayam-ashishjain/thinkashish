@@ -3,7 +3,7 @@
 Full-stack WordPress-style CMS + CRM built with **React (Vite + Tailwind)** on **Cloudflare Pages**, **Node.js + Express** on **Render**, and **PostgreSQL** on **Neon**.
 
 ## Features Included
-- **Admin Dashboard (Google OAuth only):** Strictly locked to `ashishjain76@gmail.com`.
+- **Admin Dashboard (Google OAuth only):** Strictly locked to 
 - **Front Page Customizer:** Reorder and toggle homepage sections (Hero, Featured Articles, YouTube Hub, Resume Highlights, Newsletter/Lead CTA, Custom HTML, Ad Slots), customize accent color, font pair, and default Light/Dark mode.
 - **WordPress-Style Menu Builder:** Multi-level header navigation with nested dropdown items + footer links.
 - **Blog Center & Custom Pages:** TipTap WYSIWYG block editor (headings, code blocks, links, Cloudinary image picker, YouTube embeds), categories, tags, drafts/published status, reading time, view counters, likes, and moderated comments with honeypot spam filtering.
