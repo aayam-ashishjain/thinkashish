@@ -1,0 +1,88 @@
+import React, { useEffect, useState } from 'react';
+import { Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { apiFetch } from '../../lib/api';
+
+export default function AdminVideosPage() {
+  const [videos, setVideos] = useState([]);
+  const [form, setForm] = useState({ youtube_url: '', title: '', description: '', category: 'Explainers', is_featured: false });
+  const [channelId, setChannelId] = useState('');
+  const [msg, setMsg] = useState('');
+  const [syncing, setSyncing] = useState(false);
+
+  async function load() {
+    const res = await apiFetch('/api/admin/videos');
+    setVideos(res.videos || []);
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function addVideo(e) {
+    e.preventDefault();
+    setMsg('');
+    await apiFetch('/api/admin/videos', { method: 'POST', body: JSON.stringify(form) });
+    setForm({ youtube_url: '', title: '', description: '', category: 'Explainers', is_featured: false });
+    setMsg('Video added.');
+    load();
+  }
+
+  async function syncRss() {
+    setSyncing(true);
+    setMsg('');
+    try {
+      const res = await apiFetch('/api/admin/videos/sync-rss', { method: 'POST', body: JSON.stringify({ channelId }) });
+      setMsg(`Synced ${res.synced} videos from YouTube Channel RSS.`);
+      load();
+    } catch (err) {
+      setMsg(err.message);
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6 max-w-5xl">
+      <h1 className="text-2xl font-bold">YouTube Hub Manager</h1>
+      {msg && <div className="p-3 rounded-xl bg-blue-500/15 text-blue-500 text-sm">{msg}</div>}
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <form onSubmit={addVideo} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+          <h2 className="font-bold text-sm">Add Single Video</h2>
+          <input required placeholder="YouTube URL or Video ID" value={form.youtube_url} onChange={(e) => setForm({ ...form, youtube_url: e.target.value })} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
+          <input required placeholder="Video Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
+          <input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
+          <button className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold inline-flex items-center gap-1.5">
+            <Plus className="w-4 h-4" /> Embed Video
+          </button>
+        </form>
+
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+          <h2 className="font-bold text-sm">Auto-Sync Channel via RSS (Zero API Key)</h2>
+          <p className="text-xs text-slate-500">Enter your YouTube Channel ID (starts with UC...) to pull your latest 15 videos automatically.</p>
+          <input placeholder="UCxxxxxxxxxxxxxxxxxxxxxx" value={channelId} onChange={(e) => setChannelId(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm font-mono" />
+          <button onClick={syncRss} disabled={syncing} className="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold inline-flex items-center gap-1.5">
+            <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} /> {syncing ? 'Syncing...' : 'Sync YouTube RSS'}
+          </button>
+        </div>
+      </div>
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {videos.map((v) => (
+          <div key={v.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+            <img src={v.thumbnail_url} alt={v.title} className="w-full aspect-video object-cover" />
+            <div className="p-3 flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold line-clamp-2">{v.title}</div>
+                <div className="text-xs text-slate-500">{v.category} · {v.source}</div>
+              </div>
+              <button onClick={async () => { await apiFetch(`/api/admin/videos/${v.id}`, { method: 'DELETE' }); load(); }} className="text-rose-500 p-1">
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
