@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Play, X } from 'lucide-react';
 import { apiFetch } from '../lib/api';
+import { useSite } from '../context/SiteContext';
 import { setPageMeta } from '../lib/seo';
 
 export default function VideosPage() {
+  const { site } = useSite();
   const [params, setParams] = useSearchParams();
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -18,14 +20,33 @@ export default function VideosPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const categories = Array.from(new Set(videos.map((v) => v.category).filter(Boolean)));
+  const managedNames = (site?.categories || []).map((c) => c.name || c.category).filter(Boolean);
+  const videoNames = videos.map((v) => v.category).filter(Boolean);
+  const categories = Array.from(new Set([...managedNames, ...videoNames])).sort();
+
   const filtered = activeCategory ? videos.filter((v) => v.category === activeCategory) : videos;
   const activeVideo = videos.find((v) => v.youtube_id === watchId);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
-      <h1 className="text-4xl font-bold tracking-tight">YouTube Hub</h1>
-      <p className="mt-2 text-slate-600 dark:text-slate-400">Watch embedded explainers directly here without leaving the site.</p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-4xl font-bold tracking-tight">YouTube Hub</h1>
+          <p className="mt-2 text-slate-600 dark:text-slate-400">Watch embedded explainers directly here without leaving the site.</p>
+        </div>
+
+        <select
+          aria-label="Filter videos by category"
+          value={activeCategory}
+          onChange={(e) => setActiveCategory(e.target.value)}
+          className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm font-medium min-w-[200px]"
+        >
+          <option value="">All Categories</option>
+          {categories.map((cat) => (
+            <option key={cat} value={cat}>{cat}</option>
+          ))}
+        </select>
+      </div>
 
       {watchId && (
         <div className="mt-8 rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-black shadow-2xl">
@@ -47,33 +68,11 @@ export default function VideosPage() {
         </div>
       )}
 
-      {categories.length > 1 && (
-        <div className="flex flex-wrap gap-2 mt-8">
-          <button
-            onClick={() => setActiveCategory('')}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold ${!activeCategory ? 'text-white' : 'bg-slate-200 dark:bg-slate-800'}`}
-            style={!activeCategory ? { backgroundColor: 'var(--accent-color)' } : undefined}
-          >
-            All Videos
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold ${activeCategory === cat ? 'text-white' : 'bg-slate-200 dark:bg-slate-800'}`}
-              style={activeCategory === cat ? { backgroundColor: 'var(--accent-color)' } : undefined}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-      )}
-
       {loading ? (
         <div className="mt-8 text-slate-500">Loading videos...</div>
       ) : filtered.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-12 text-center text-slate-500">
-          No videos published yet. Add videos or sync your channel RSS inside <strong>Admin -&gt; YouTube Hub</strong>.
+          No videos matched this category yet. Add videos or sync your channel RSS inside <strong>Admin -&gt; YouTube Hub</strong>.
         </div>
       ) : (
         <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">

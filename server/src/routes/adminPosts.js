@@ -50,7 +50,7 @@ router.get('/dashboard', async (_req, res) => {
 
 router.get('/', async (req, res) => {
   try {
-    const { type, status } = req.query;
+    const { type, status, category } = req.query;
     const cond = [];
     const params = [];
     if (type) {
@@ -60,6 +60,10 @@ router.get('/', async (req, res) => {
     if (status) {
       params.push(status);
       cond.push(`status = $${params.length}`);
+    }
+    if (category) {
+      params.push(category);
+      cond.push(`category = $${params.length}`);
     }
     const where = cond.length ? `WHERE ${cond.join(' AND ')}` : '';
     const { rows } = await pool.query(

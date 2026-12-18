@@ -11,6 +11,8 @@ import adminSettingsRoutes from './routes/adminSettings.js';
 import adminVideosRoutes from './routes/adminVideos.js';
 import adminCrmRoutes from './routes/adminCrm.js';
 import adminMediaRoutes from './routes/adminMedia.js';
+import adminCategoriesRoutes from './routes/adminCategories.js';
+import adminAiRoutes from './routes/adminAi.js';
 
 dotenv.config();
 
@@ -52,6 +54,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api/public', publicRoutes);
 
 app.use('/api/admin/posts', requireAdmin, adminPostsRoutes);
+app.use('/api/admin/categories', requireAdmin, adminCategoriesRoutes);
+app.use('/api/admin/ai', requireAdmin, adminAiRoutes);
 app.use('/api/admin/settings', requireAdmin, adminSettingsRoutes);
 app.use('/api/admin/videos', requireAdmin, adminVideosRoutes);
 app.use('/api/admin/crm', requireAdmin, adminCrmRoutes);

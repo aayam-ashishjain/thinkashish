@@ -16,6 +16,7 @@ import AdminLoginPage from './pages/admin/AdminLoginPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AdminPostsPage from './pages/admin/AdminPostsPage';
 import AdminPostEditorPage from './pages/admin/AdminPostEditorPage';
+import AdminCategoriesPage from './pages/admin/AdminCategoriesPage';
 import AdminFrontPageBuilder from './pages/admin/AdminFrontPageBuilder';
 import AdminMenusPage from './pages/admin/AdminMenusPage';
 import AdminCrmPage from './pages/admin/AdminCrmPage';
@@ -56,6 +57,7 @@ export default function App() {
         <Route path="posts" element={<AdminPostsPage />} />
         <Route path="posts/new" element={<AdminPostEditorPage />} />
         <Route path="posts/:id" element={<AdminPostEditorPage />} />
+        <Route path="categories" element={<AdminCategoriesPage />} />
         <Route path="frontpage" element={<AdminFrontPageBuilder />} />
         <Route path="menus" element={<AdminMenusPage />} />
         <Route path="crm" element={<AdminCrmPage />} />

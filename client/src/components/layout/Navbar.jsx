@@ -12,6 +12,11 @@ export default function Navbar() {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
 
+  const general = site?.general || {};
+  const siteName = general.siteName || 'Ashish Jain';
+  const logoUrl = general.logoUrl || '';
+  const punchline = general.punchline || '';
+
   const headerMenu = site?.menus?.header?.length
     ? site.menus.header
     : [
@@ -32,17 +37,32 @@ export default function Navbar() {
 
   return (
     <header className="no-print sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <Link to="/" className="flex items-center gap-2.5 group">
-          <span
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-sm shadow-sm"
-            style={{ backgroundColor: 'var(--accent-color)' }}
-          >
-            {(site?.general?.siteName || 'A').slice(0, 1).toUpperCase()}
-          </span>
-          <span className="font-bold tracking-tight text-lg text-slate-900 dark:text-white">
-            {site?.general?.siteName || 'Ashish Jain'}
-          </span>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-[4.25rem] py-2 flex items-center justify-between gap-4">
+        <Link to="/" className="flex flex-col items-start group shrink-0">
+          {logoUrl ? (
+            <img
+              src={logoUrl}
+              alt={siteName}
+              className="h-9 w-auto max-w-[190px] object-contain"
+            />
+          ) : (
+            <div className="flex items-center gap-2.5">
+              <span
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-sm shadow-sm"
+                style={{ backgroundColor: 'var(--accent-color)' }}
+              >
+                {siteName.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="font-bold tracking-tight text-lg text-slate-900 dark:text-white leading-none">
+                {siteName}
+              </span>
+            </div>
+          )}
+          {punchline && (
+            <span className="mt-0.5 text-[11px] font-medium tracking-tight text-slate-500 dark:text-slate-400 leading-tight max-w-[240px] truncate">
+              {punchline}
+            </span>
+          )}
         </Link>
 
         {/* Desktop Multi-Level Menu */}

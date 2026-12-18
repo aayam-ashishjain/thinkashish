@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, NavLink, Navigate, Outlet } from 'react-router-dom';
 import {
   FileText,
+  FolderKanban,
   Home,
   Image,
   LayoutDashboard,
@@ -20,6 +21,7 @@ import { useAuth } from '../../context/AuthContext';
 const NAV_ITEMS = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/admin/posts', label: 'Posts & Pages', icon: FileText },
+  { to: '/admin/categories', label: 'Categories', icon: FolderKanban },
   { to: '/admin/frontpage', label: 'Front Page & Theme', icon: Paintbrush },
   { to: '/admin/menus', label: 'Menus', icon: ListTree },
   { to: '/admin/crm', label: 'CRM & Subscribers', icon: Users },

@@ -1,17 +1,30 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 
 export default function AdminVideosPage() {
   const [videos, setVideos] = useState([]);
-  const [form, setForm] = useState({ youtube_url: '', title: '', description: '', category: 'Explainers', is_featured: false });
+  const [categories, setCategories] = useState([]);
+  const [form, setForm] = useState({ youtube_url: '', title: '', description: '', category: 'General', is_featured: false });
   const [channelId, setChannelId] = useState('');
   const [msg, setMsg] = useState('');
   const [syncing, setSyncing] = useState(false);
 
   async function load() {
-    const res = await apiFetch('/api/admin/videos');
-    setVideos(res.videos || []);
+    const [vRes, cRes] = await Promise.all([
+      apiFetch('/api/admin/videos'),
+      apiFetch('/api/admin/categories').catch(() => ({ categories: [] })),
+    ]);
+    setVideos(vRes.videos || []);
+    const cats = cRes.categories || [];
+    setCategories(cats);
+    if (cats.length > 0) {
+      setForm((prev) => ({
+        ...prev,
+        category: cats.some((c) => c.name === prev.category) ? prev.category : cats[0].name,
+      }));
+    }
   }
 
   useEffect(() => {
@@ -22,7 +35,7 @@ export default function AdminVideosPage() {
     e.preventDefault();
     setMsg('');
     await apiFetch('/api/admin/videos', { method: 'POST', body: JSON.stringify(form) });
-    setForm({ youtube_url: '', title: '', description: '', category: 'Explainers', is_featured: false });
+    setForm((prev) => ({ youtube_url: '', title: '', description: '', category: prev.category, is_featured: false }));
     setMsg('Video added.');
     load();
   }
@@ -41,6 +54,8 @@ export default function AdminVideosPage() {
     }
   }
 
+  const categoryOptions = categories.length > 0 ? categories.map((c) => c.name) : ['General'];
+
   return (
     <div className="space-y-6 max-w-5xl">
       <h1 className="text-2xl font-bold">YouTube Hub Manager</h1>
@@ -51,7 +66,21 @@ export default function AdminVideosPage() {
           <h2 className="font-bold text-sm">Add Single Video</h2>
           <input required placeholder="YouTube URL or Video ID" value={form.youtube_url} onChange={(e) => setForm({ ...form, youtube_url: e.target.value })} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
           <input required placeholder="Video Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
-          <input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs font-semibold text-slate-500">Category</label>
+              <Link to="/admin/categories" className="text-[11px] font-semibold text-blue-500 hover:underline">+ Manage</Link>
+            </div>
+            <select
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value })}
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            >
+              {categoryOptions.map((cat) => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          </div>
           <button className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold inline-flex items-center gap-1.5">
             <Plus className="w-4 h-4" /> Embed Video
           </button>

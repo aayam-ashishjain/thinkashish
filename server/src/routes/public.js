@@ -21,24 +21,50 @@ async function getAllConfig() {
   return map;
 }
 
+async function getManagedCategoriesWithCounts() {
+  try {
+    const { rows } = await pool.query(`
+      SELECT
+        c.id,
+        c.name,
+        c.name AS category,
+        c.slug,
+        c.description,
+        COUNT(p.id)::int AS count
+      FROM categories c
+      LEFT JOIN posts p
+        ON p.category = c.name AND p.type = 'post' AND p.status = 'published'
+      GROUP BY c.id, c.name, c.slug, c.description
+      ORDER BY c.name ASC
+    `);
+    return rows;
+  } catch {
+    // Graceful fallback if migration_v2.sql has not yet been applied
+    const { rows } = await pool.query(`
+      SELECT category, category AS name, COUNT(*)::int AS count
+      FROM posts
+      WHERE type = 'post' AND status = 'published'
+      GROUP BY category
+      ORDER BY count DESC, category ASC
+    `);
+    return rows;
+  }
+}
+
 // Single bootstrap payload for frontend hydration
 router.get('/bootstrap', async (_req, res) => {
   try {
-    const config = await getAllConfig();
-    const categoriesRes = await pool.query(
-      `SELECT category, COUNT(*)::int AS count
-       FROM posts
-       WHERE type = 'post' AND status = 'published'
-       GROUP BY category
-       ORDER BY count DESC, category ASC`
-    );
+    const [config, categories] = await Promise.all([
+      getAllConfig(),
+      getManagedCategoriesWithCounts(),
+    ]);
     res.json({
       general: config.general || {},
       theme: config.theme || {},
       adsense: config.adsense || {},
       menus: config.menus || { header: [], footer: [] },
       homepage: config.homepage || { sections: [] },
-      categories: categoriesRes.rows,
+      categories,
     });
   } catch (err) {
     console.error('Bootstrap error:', err);
@@ -55,9 +81,9 @@ router.get('/seo', async (req, res) => {
     const adsense = config.adsense || {};
     const siteName = general.siteName || 'Ashish Jain';
     const siteUrl = (general.siteUrl || '').replace(/\/$/, '');
-    const defaultTitle = general.seo?.defaultTitle || `${siteName} — ${general.tagline || ''}`;
+    const defaultTitle = general.seo?.defaultTitle || `${siteName} — ${general.punchline || general.tagline || ''}`;
     const defaultDesc = general.seo?.defaultDescription || general.ownerBio || '';
-    const defaultImage = general.seo?.defaultOgImage || general.ownerAvatar || '';
+    const defaultImage = general.seo?.defaultOgImage || general.logoUrl || general.ownerAvatar || '';
 
     let meta = {
       title: defaultTitle,
@@ -72,6 +98,7 @@ router.get('/seo', async (req, res) => {
         '@type': 'Person',
         name: general.ownerName || siteName,
         url: siteUrl,
+        image: general.logoUrl || general.ownerAvatar || undefined,
         description: defaultDesc,
       },
     };

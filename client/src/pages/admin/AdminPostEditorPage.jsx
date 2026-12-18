@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Image as ImageIcon, Save } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Image as ImageIcon, Loader2, Save, Sparkles } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import RichEditor from '../../components/admin/RichEditor';
 import MediaPickerModal from '../../components/admin/MediaPickerModal';
@@ -13,7 +13,7 @@ const EMPTY_POST = {
   excerpt: '',
   content_html: '',
   cover_image: '',
-  category: 'AI & Architecture',
+  category: 'General',
   tags: '',
   status: 'draft',
   is_featured: false,
@@ -29,10 +29,27 @@ export default function AdminPostEditorPage() {
   const isNew = !id || id === 'new';
   const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY_POST);
+  const [categories, setCategories] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [generatingAi, setGeneratingAi] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [pickerTarget, setPickerTarget] = useState(null);
+
+  useEffect(() => {
+    apiFetch('/api/admin/categories')
+      .then((res) => {
+        const list = res.categories || [];
+        setCategories(list);
+        if (isNew && list.length > 0) {
+          setForm((prev) => ({
+            ...prev,
+            category: list.some((c) => c.name === prev.category) ? prev.category : list[0].name,
+          }));
+        }
+      })
+      .catch(() => {});
+  }, [isNew]);
 
   useEffect(() => {
     if (isNew) {
@@ -46,6 +63,34 @@ export default function AdminPostEditorPage() {
       })
       .catch((e) => setErr(e.message));
   }, [id, isNew]);
+
+  async function handleGenerateAiSeo() {
+    setGeneratingAi(true);
+    setMsg('');
+    setErr('');
+    try {
+      const res = await apiFetch('/api/admin/ai/generate-seo', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: form.title,
+          excerpt: form.excerpt,
+          content_html: form.content_html,
+          category: form.category,
+        }),
+      });
+      setForm((prev) => ({
+        ...prev,
+        seo_title: res.seo_title || prev.seo_title,
+        seo_description: res.seo_description || prev.seo_description,
+        tags: res.tags_csv || (Array.isArray(res.tags) ? res.tags.join(', ') : prev.tags),
+      }));
+      setMsg(`AI generated SEO Title, Meta Description & Tags using ${res.model}. Review and click Save.`);
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setGeneratingAi(false);
+    }
+  }
 
   async function handleSave(e) {
     e.preventDefault();
@@ -72,11 +117,30 @@ export default function AdminPostEditorPage() {
     }
   }
 
+  // Ensure current category is always selectable even if created before categories table
+  const categoryOptions = Array.from(
+    new Set([
+      ...categories.map((c) => c.name),
+      ...(form.category ? [form.category] : []),
+    ])
+  );
+  if (categoryOptions.length === 0) categoryOptions.push('General');
+
   return (
     <form onSubmit={handleSave} className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">{isNew ? 'Create Post / Page' : 'Edit Content'}</h1>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleGenerateAiSeo}
+            disabled={generatingAi}
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 text-white text-sm font-semibold inline-flex items-center gap-2 hover:opacity-90 disabled:opacity-60"
+          >
+            {generatingAi ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+            {generatingAi ? 'Generating...' : 'AI SEO & Tags'}
+          </button>
+
           <select
             value={form.status}
             onChange={(e) => setForm({ ...form, status: e.target.value })}
@@ -127,7 +191,7 @@ export default function AdminPostEditorPage() {
             <h3 className="font-bold text-sm uppercase tracking-wider text-slate-500">Publishing</h3>
             <div>
               <label className="block text-xs font-semibold mb-1">Content Type</label>
-              <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm">
+              <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm">
                 <option value="post">Blog Article (/blog/:slug)</option>
                 <option value="page">Custom Page (/p/:slug)</option>
               </select>
@@ -137,12 +201,30 @@ export default function AdminPostEditorPage() {
               <input placeholder="auto-generated-from-title" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm font-mono" />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Category</label>
-              <input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-semibold">Category</label>
+                <Link to="/admin/categories" className="text-[11px] font-semibold text-blue-500 hover:underline">
+                  + Manage
+                </Link>
+              </div>
+              <select
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+              >
+                {categoryOptions.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1">Tags (comma separated)</label>
-              <input value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
+              <input
+                value={form.tags}
+                onChange={(e) => setForm({ ...form, tags: e.target.value })}
+                placeholder="e.g. AI, Architecture, Cloud FinOps"
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
+              />
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1">Cover Image</label>
@@ -164,7 +246,18 @@ export default function AdminPostEditorPage() {
           </div>
 
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
-            <h3 className="font-bold text-sm uppercase tracking-wider text-slate-500">SEO &amp; Social Meta</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-bold text-sm uppercase tracking-wider text-slate-500">SEO &amp; Social Meta</h3>
+              <button
+                type="button"
+                onClick={handleGenerateAiSeo}
+                disabled={generatingAi}
+                className="text-xs font-semibold text-violet-500 hover:text-violet-400 inline-flex items-center gap-1 disabled:opacity-50"
+              >
+                {generatingAi ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                Auto-fill with AI
+              </button>
+            </div>
             <div>
               <label className="block text-xs font-semibold mb-1">SEO Title ({(form.seo_title || form.title).length}/60)</label>
               <input value={form.seo_title} onChange={(e) => setForm({ ...form, seo_title: e.target.value })} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-xs" />

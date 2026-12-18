@@ -6,18 +6,29 @@ import ShareBar from '../../components/share/ShareBar';
 
 export default function AdminPostsPage() {
   const [posts, setPosts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [filterType, setFilterType] = useState('all');
+  const [filterCategory, setFilterCategory] = useState('');
   const [sharePost, setSharePost] = useState(null);
 
+  useEffect(() => {
+    apiFetch('/api/admin/categories')
+      .then((res) => setCategories(res.categories || []))
+      .catch(() => {});
+  }, []);
+
   async function load() {
-    const qs = filterType === 'all' ? '' : `?type=${filterType}`;
-    const res = await apiFetch(`/api/admin/posts${qs}`);
+    const qs = new URLSearchParams();
+    if (filterType !== 'all') qs.set('type', filterType);
+    if (filterCategory) qs.set('category', filterCategory);
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await apiFetch(`/api/admin/posts${query}`);
     setPosts(res.posts || []);
   }
 
   useEffect(() => {
     load();
-  }, [filterType]);
+  }, [filterType, filterCategory]);
 
   async function handleDelete(id) {
     if (!window.confirm('Delete this item permanently?')) return;
@@ -33,7 +44,7 @@ export default function AdminPostsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold">Posts &amp; Pages</h1>
           <div className="flex rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden text-xs">
             {['all', 'post', 'page'].map((t) => (
@@ -46,7 +57,20 @@ export default function AdminPostsPage() {
               </button>
             ))}
           </div>
+
+          <select
+            aria-label="Filter by category"
+            value={filterCategory}
+            onChange={(e) => setFilterCategory(e.target.value)}
+            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold"
+          >
+            <option value="">All Categories</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.name}>{c.name}</option>
+            ))}
+          </select>
         </div>
+
         <Link to="/admin/posts/new" className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold inline-flex items-center gap-2">
           <Plus className="w-4 h-4" /> Create New
         </Link>

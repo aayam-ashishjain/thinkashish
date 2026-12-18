@@ -16,8 +16,21 @@ export default function Footer() {
       </div>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid gap-8 md:grid-cols-3">
         <div>
-          <h3 className="font-bold text-lg text-slate-900 dark:text-white">{general.siteName || 'Ashish Jain'}</h3>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+          {general.logoUrl ? (
+            <img
+              src={general.logoUrl}
+              alt={general.siteName || 'Logo'}
+              className="h-9 w-auto max-w-[180px] object-contain"
+            />
+          ) : (
+            <h3 className="font-bold text-lg text-slate-900 dark:text-white">{general.siteName || 'Ashish Jain'}</h3>
+          )}
+          {general.punchline && (
+            <div className="mt-1 text-xs font-semibold" style={{ color: 'var(--accent-color)' }}>
+              {general.punchline}
+            </div>
+          )}
+          <p className="mt-2.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
             {general.ownerBio || general.tagline}
           </p>
         </div>

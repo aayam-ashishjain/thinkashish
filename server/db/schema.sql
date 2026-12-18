@@ -7,6 +7,15 @@ CREATE TABLE IF NOT EXISTS site_config (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Managed Categories (used across Blog Posts & YouTube Videos)
+CREATE TABLE IF NOT EXISTS categories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL UNIQUE,
+  slug TEXT NOT NULL UNIQUE,
+  description TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Blog posts and WordPress-style custom pages
 CREATE TABLE IF NOT EXISTS posts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -56,7 +65,7 @@ CREATE TABLE IF NOT EXISTS videos (
   title TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
   thumbnail_url TEXT NOT NULL DEFAULT '',
-  category TEXT NOT NULL DEFAULT 'Featured',
+  category TEXT NOT NULL DEFAULT 'General',
   is_featured BOOLEAN NOT NULL DEFAULT FALSE,
   source TEXT NOT NULL DEFAULT 'manual' CHECK (source IN ('manual', 'rss')),
   published_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

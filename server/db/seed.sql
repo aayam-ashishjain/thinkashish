@@ -1,9 +1,21 @@
+INSERT INTO categories (name, slug, description)
+VALUES
+  ('AI & Architecture', 'ai-architecture', 'Production LLM systems, enterprise architecture, and AI governance.'),
+  ('Agile & Delivery', 'agile-delivery', 'Technical program management, Scrum practices, and delivery leadership.'),
+  ('Data Engineering', 'data-engineering', 'Databricks, Medallion Architecture, PySpark, and cloud FinOps.'),
+  ('Investing & Finance', 'investing-finance', 'Stock market explainers, portfolio strategy, and financial literacy.'),
+  ('Leadership', 'leadership', 'Executive decision-making, team building, and career notes.'),
+  ('General', 'general', 'General essays and announcements.')
+ON CONFLICT (name) DO NOTHING;
+
 INSERT INTO site_config (key, value)
 VALUES
 (
   'general',
   '{
     "siteName": "Ashish Jain",
+    "logoUrl": "",
+    "punchline": "Practical Architecture, Delivery & Investing",
     "tagline": "Technology Leadership, Architecture & Practical Engineering",
     "siteUrl": "https://thinkashish.in",
     "ownerName": "Ashish Jain",
@@ -241,7 +253,7 @@ VALUES
   'about',
   'About Ashish Jain and this publication.',
   '<h2>Welcome</h2><p>This site brings together my long-form technical writing, YouTube explainers, and executive profile. Edit this page anytime from <strong>Admin -&gt; Posts &amp; Pages</strong>.</p>',
-  'Pages',
+  'General',
   ARRAY['about'],
   'published',
   FALSE,
@@ -256,7 +268,7 @@ VALUES
   'privacy-policy',
   'Privacy policy, cookies, and Google AdSense disclosure.',
   '<h2>Privacy &amp; Advertising Disclosure</h2><p>We respect your privacy. Email addresses submitted through contact or newsletter forms are used strictly to respond to inquiries or deliver requested updates.</p><p>This site may display advertisements served by Google AdSense. Third-party vendors, including Google, use cookies to serve ads based on prior visits to this or other websites. You can manage ad personalization in your Google Ad Settings.</p>',
-  'Legal',
+  'General',
   ARRAY['privacy'],
   'published',
   FALSE,
