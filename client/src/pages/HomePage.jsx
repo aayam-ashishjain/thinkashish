@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Play, Sparkles, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Play, CheckCircle2 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { apiFetch } from '../lib/api';
 import { setPageMeta } from '../lib/seo';
 import PostCard from '../components/blog/PostCard';
 import AdSlot from '../components/ads/AdSlot';
+import HeroCarousel from '../components/home/HeroCarousel';
+
+const isHeroSection = (sec) => sec?.type === 'hero' || sec?.type === 'hero_html';
 
 export default function HomePage() {
   const { site } = useSite();
@@ -18,7 +21,7 @@ export default function HomePage() {
   useEffect(() => {
     setPageMeta({
       title: site?.general?.seo?.defaultTitle || site?.general?.siteName || 'Home',
-      description: site?.general?.seo?.defaultDescription || site?.general?.tagline || '',
+      description: site?.general?.seo?.defaultDescription || site?.general?.punchline || site?.general?.tagline || '',
     });
   }, [site]);
 
@@ -50,68 +53,19 @@ export default function HomePage() {
   }
 
   const sections = (site?.homepage?.sections || []).filter((s) => s.visible !== false);
+  const heroSlides = sections.filter(isHeroSection);
+  const heroCarouselConfig = site?.homepage?.heroCarousel || {};
+  let heroCarouselRendered = false;
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-20">
       {sections.map((section) => {
         const d = section.data || {};
 
-        if (section.type === 'hero') {
-          return (
-            <section
-              key={section.id}
-              className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 text-white p-8 sm:p-14 shadow-xl"
-            >
-              <div
-                className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full opacity-25 blur-3xl"
-                style={{ backgroundColor: 'var(--accent-color)' }}
-              />
-              <div className="relative max-w-3xl">
-                {d.eyebrow && (
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-white/10 text-blue-300 mb-6">
-                    <Sparkles className="w-3.5 h-3.5" /> {d.eyebrow}
-                  </div>
-                )}
-                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08]">
-                  {d.headline}
-                </h1>
-                <p className="mt-6 text-lg text-slate-300 leading-relaxed max-w-2xl">
-                  {d.subheadline}
-                </p>
-
-                <div className="mt-8 flex flex-wrap gap-3">
-                  {d.primaryCtaLabel && (
-                    <Link
-                      to={d.primaryCtaUrl || '/blog'}
-                      className="px-6 py-3 rounded-xl text-sm font-semibold text-white inline-flex items-center gap-2 shadow-lg hover:opacity-90 transition"
-                      style={{ backgroundColor: 'var(--accent-color)' }}
-                    >
-                      {d.primaryCtaLabel} <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  )}
-                  {d.secondaryCtaLabel && (
-                    <Link
-                      to={d.secondaryCtaUrl || '/resume'}
-                      className="px-6 py-3 rounded-xl text-sm font-semibold border border-white/20 text-white hover:bg-white/10 transition"
-                    >
-                      {d.secondaryCtaLabel}
-                    </Link>
-                  )}
-                </div>
-
-                {Array.isArray(d.stats) && d.stats.length > 0 && (
-                  <div className="mt-10 pt-8 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 gap-6">
-                    {d.stats.map((st, idx) => (
-                      <div key={idx}>
-                        <div className="text-xs uppercase tracking-wider text-slate-400">{st.label}</div>
-                        <div className="mt-1 text-lg font-bold text-white">{st.value}</div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </section>
-          );
+        if (isHeroSection(section)) {
+          if (heroCarouselRendered) return null;
+          heroCarouselRendered = true;
+          return <HeroCarousel key="hero-carousel-group" slides={heroSlides} config={heroCarouselConfig} />;
         }
 
         if (section.type === 'featured_posts') {

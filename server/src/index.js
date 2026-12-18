@@ -39,7 +39,8 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: '4mb' }));
+// 12mb limit supports base64 PDF/DOCX resume uploads directly
+app.use(express.json({ limit: '12mb' }));
 
 app.get('/api/health', async (_req, res) => {
   try {

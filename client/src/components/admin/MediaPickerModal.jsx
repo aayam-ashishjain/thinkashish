@@ -2,11 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Upload, X } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 
-export async function uploadToCloudinary(file) {
+export async function uploadToCloudinary(file, options = {}) {
+  const folder = options.folder || 'thinkpress';
   const sig = await apiFetch('/api/admin/media/signature', {
     method: 'POST',
-    body: JSON.stringify({ folder: 'thinkpress' }),
+    body: JSON.stringify({ folder }),
   });
+
+  const isImage = Boolean(file?.type?.startsWith('image/'));
+  const resourceType = isImage ? 'image' : 'raw';
 
   const fd = new FormData();
   fd.append('file', file);
@@ -15,24 +19,27 @@ export async function uploadToCloudinary(file) {
   fd.append('signature', sig.signature);
   fd.append('folder', sig.folder);
 
-  const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloudName}/auto/upload`, {
+  const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${sig.cloudName}/${resourceType}/upload`, {
     method: 'POST',
     body: fd,
   });
   const data = await uploadRes.json();
   if (!uploadRes.ok) throw new Error(data?.error?.message || 'Cloudinary upload failed');
 
-  // Inject f_auto,q_auto for automatic WebP/AVIF delivery
-  const optimizedUrl = data.secure_url.replace('/upload/', '/upload/f_auto,q_auto/');
+  // Only apply automatic WebP/AVIF transform to image assets (never corrupt PDFs or raw files)
+  const finalUrl = isImage
+    ? data.secure_url.replace('/upload/', '/upload/f_auto,q_auto/')
+    : data.secure_url;
+
   const saved = await apiFetch('/api/admin/media', {
     method: 'POST',
     body: JSON.stringify({
       public_id: data.public_id,
-      secure_url: optimizedUrl,
-      format: data.format,
-      width: data.width,
-      height: data.height,
-      bytes: data.bytes,
+      secure_url: finalUrl,
+      format: data.format || (file.name?.split('.').pop() || ''),
+      width: data.width || 0,
+      height: data.height || 0,
+      bytes: data.bytes || 0,
     }),
   });
   return saved.asset;
@@ -46,7 +53,7 @@ export default function MediaPickerModal({ open, onClose, onSelect }) {
   useEffect(() => {
     if (!open) return;
     apiFetch('/api/admin/media')
-      .then((res) => setAssets(res.assets || []))
+      .then((res) => setAssets((res.assets || []).filter((a) => !['pdf', 'docx', 'doc'].includes((a.format || '').toLowerCase()))))
       .catch((err) => setError(err.message));
   }, [open]);
 
