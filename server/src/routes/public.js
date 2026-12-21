@@ -198,14 +198,28 @@ router.get('/posts', async (req, res) => {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 9));
     const offset = (page - 1) * limit;
-    const { category, tag, q, featured } = req.query;
+    const { category, categories, tag, q, featured } = req.query;
 
     const conditions = ["type = 'post'", "status = 'published'"];
     const params = [];
 
-    if (category) {
-      params.push(category);
+    // Support single category (?category=A), repeated (?category=A&category=B), or CSV (?categories=A,B)
+    const rawCats = [];
+    if (Array.isArray(category)) rawCats.push(...category);
+    else if (typeof category === 'string' && category.trim()) rawCats.push(category);
+
+    if (Array.isArray(categories)) rawCats.push(...categories);
+    else if (typeof categories === 'string' && categories.trim()) {
+      rawCats.push(...categories.split(','));
+    }
+
+    const cleanCats = Array.from(new Set(rawCats.map((c) => String(c).trim()).filter(Boolean)));
+    if (cleanCats.length === 1) {
+      params.push(cleanCats[0]);
       conditions.push(`category = $${params.length}`);
+    } else if (cleanCats.length > 1) {
+      params.push(cleanCats);
+      conditions.push(`category = ANY($${params.length}::text[])`);
     }
     if (tag) {
       params.push(tag);

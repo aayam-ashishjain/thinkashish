@@ -1,16 +1,19 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowUp,
   Code2,
   Eye,
   EyeOff,
+  FileText,
   Image as ImageIcon,
   Layers,
   Plus,
   Save,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { useSite } from '../../context/SiteContext';
@@ -38,6 +41,7 @@ export default function AdminFrontPageBuilder() {
   const [general, setGeneral] = useState({ siteName: 'Ashish Jain', logoUrl: '', punchline: '' });
   const [homepage, setHomepage] = useState({ heroCarousel: DEFAULT_CAROUSEL, sections: [] });
   const [theme, setTheme] = useState({ defaultMode: 'dark', accentColor: '#2563eb', fontPairing: 'editorial', showReadingProgress: true });
+  const [categories, setCategories] = useState([]);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -45,15 +49,19 @@ export default function AdminFrontPageBuilder() {
   const [previewHeroId, setPreviewHeroId] = useState(null);
 
   useEffect(() => {
-    apiFetch('/api/admin/settings').then((res) => {
-      if (res.config?.general) setGeneral(res.config.general);
-      if (res.config?.homepage) {
+    Promise.all([
+      apiFetch('/api/admin/settings'),
+      apiFetch('/api/admin/categories').catch(() => ({ categories: [] })),
+    ]).then(([settingsRes, catRes]) => {
+      if (settingsRes.config?.general) setGeneral(settingsRes.config.general);
+      if (settingsRes.config?.homepage) {
         setHomepage({
-          heroCarousel: { ...DEFAULT_CAROUSEL, ...(res.config.homepage.heroCarousel || {}) },
-          sections: res.config.homepage.sections || [],
+          heroCarousel: { ...DEFAULT_CAROUSEL, ...(settingsRes.config.homepage.heroCarousel || {}) },
+          sections: settingsRes.config.homepage.sections || [],
         });
       }
-      if (res.config?.theme) setTheme(res.config.theme);
+      if (settingsRes.config?.theme) setTheme(settingsRes.config.theme);
+      setCategories(catRes.categories || []);
     });
   }, []);
 
@@ -97,6 +105,30 @@ export default function AdminFrontPageBuilder() {
     }));
   }
 
+  function addCategoryToSection(index, catName) {
+    if (!catName) return;
+    setHomepage((h) => ({
+      ...h,
+      sections: h.sections.map((s, i) => {
+        if (i !== index) return s;
+        const current = Array.isArray(s.data?.categories) ? s.data.categories : [];
+        if (current.includes(catName)) return s;
+        return { ...s, data: { ...(s.data || {}), categories: [...current, catName] } };
+      }),
+    }));
+  }
+
+  function removeCategoryFromSection(index, catName) {
+    setHomepage((h) => ({
+      ...h,
+      sections: h.sections.map((s, i) => {
+        if (i !== index) return s;
+        const current = Array.isArray(s.data?.categories) ? s.data.categories : [];
+        return { ...s, data: { ...(s.data || {}), categories: current.filter((c) => c !== catName) } };
+      }),
+    }));
+  }
+
   function insertHeroSlide(mode) {
     const newHero =
       mode === 'html'
@@ -134,6 +166,31 @@ export default function AdminFrontPageBuilder() {
     });
   }
 
+  function addFeaturedPostsBlock() {
+    const newBlock = {
+      id: `sec-posts-${Date.now()}`,
+      type: 'featured_posts',
+      visible: true,
+      data: {
+        title: 'Featured Category Posts',
+        subtitle: 'Select one or more categories below to filter this section.',
+        count: 3,
+        categories: [],
+        featuredOnly: false,
+      },
+    };
+    setHomepage((h) => {
+      const arr = [...h.sections];
+      let lastPostsIdx = -1;
+      arr.forEach((s, i) => {
+        if (s.type === 'featured_posts') lastPostsIdx = i;
+      });
+      if (lastPostsIdx >= 0) arr.splice(lastPostsIdx + 1, 0, newBlock);
+      else arr.push(newBlock);
+      return { ...h, sections: arr };
+    });
+  }
+
   function addCustomBlock() {
     setHomepage((h) => ({
       ...h,
@@ -154,7 +211,7 @@ export default function AdminFrontPageBuilder() {
         apiFetch('/api/admin/settings/theme', { method: 'PUT', body: JSON.stringify({ value: theme }) }),
       ]);
       await refreshSite();
-      setMsg('Logo, punch line, hero carousel & front page saved live.');
+      setMsg('Front page layout, category post blocks, logo & theme saved live.');
     } catch (e) {
       setErr(e.message);
     }
@@ -162,13 +219,14 @@ export default function AdminFrontPageBuilder() {
 
   const visibleHeroCount = homepage.sections.filter((s) => (s.type === 'hero' || s.type === 'hero_html') && s.visible !== false).length;
   const carousel = homepage.heroCarousel || DEFAULT_CAROUSEL;
+  const allCategoryNames = categories.map((c) => c.name);
 
   return (
     <div className="space-y-8 max-w-5xl">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Front Page, Logo &amp; Hero Carousel</h1>
-          <p className="text-sm text-slate-500">Upload your brand logo &amp; punch line, manage multiple Hero HTML slides as an auto-play carousel, and customize theme styling.</p>
+          <p className="text-sm text-slate-500">Upload your logo &amp; punch line, build multiple Hero carousel slides, and stack multiple category-filtered Featured Posts sections.</p>
         </div>
         <button onClick={saveAll} className="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-blue-700">
           <Save className="w-4 h-4" /> Save Changes
@@ -352,6 +410,13 @@ export default function AdminFrontPageBuilder() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              onClick={addFeaturedPostsBlock}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1 hover:bg-emerald-700"
+            >
+              <FileText className="w-3.5 h-3.5" /> Add Featured Posts Block
+            </button>
+            <button
+              type="button"
               onClick={() => insertHeroSlide('html')}
               className="px-3 py-1.5 rounded-lg bg-violet-600 text-white text-xs font-semibold inline-flex items-center gap-1 hover:bg-violet-700"
             >
@@ -377,15 +442,23 @@ export default function AdminFrontPageBuilder() {
         {homepage.sections.map((sec, idx) => {
           const isHero = sec.type === 'hero' || sec.type === 'hero_html';
           const heroMode = sec.type === 'hero_html' || sec.data?.mode === 'html' ? 'html' : 'structured';
-          const canDelete = isHero || sec.type === 'custom_html';
+          const canDelete = isHero || sec.type === 'featured_posts' || sec.type === 'custom_html';
+
+          const selectedCats = Array.isArray(sec.data?.categories) ? sec.data.categories : [];
+          const availableCats = allCategoryNames.filter((name) => !selectedCats.includes(name));
 
           return (
             <div key={sec.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-mono ${isHero ? 'bg-violet-600/15 text-violet-500' : 'bg-blue-600/15 text-blue-500'}`}>
+                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-mono ${isHero ? 'bg-violet-600/15 text-violet-500' : sec.type === 'featured_posts' ? 'bg-emerald-600/15 text-emerald-500' : 'bg-blue-600/15 text-blue-500'}`}>
                     {isHero ? (heroMode === 'html' ? 'hero (HTML slide)' : 'hero (structured slide)') : sec.type}
                   </span>
+                  {sec.type === 'featured_posts' && (
+                    <span className="text-xs text-slate-500">
+                      {selectedCats.length === 0 ? 'All Categories' : `${selectedCats.length} categor${selectedCats.length === 1 ? 'y' : 'ies'}`} · {sec.data?.count || 6} posts
+                    </span>
+                  )}
                   {!sec.visible && <span className="text-xs text-slate-400">(Hidden)</span>}
                 </div>
 
@@ -485,7 +558,107 @@ export default function AdminFrontPageBuilder() {
                 </div>
               )}
 
-              {['featured_posts', 'youtube_hub', 'resume_highlights', 'newsletter_cta'].includes(sec.type) && (
+              {sec.type === 'featured_posts' && (
+                <div className="space-y-4">
+                  <div className="grid sm:grid-cols-12 gap-3">
+                    <input
+                      placeholder="Section Title (e.g. AI & Architecture Deep Dives)"
+                      value={sec.data?.title || ''}
+                      onChange={(e) => updateSectionData(idx, 'title', e.target.value)}
+                      className="sm:col-span-5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm font-medium"
+                    />
+                    <input
+                      placeholder="Subtitle"
+                      value={sec.data?.subtitle || ''}
+                      onChange={(e) => updateSectionData(idx, 'subtitle', e.target.value)}
+                      className="sm:col-span-5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
+                    />
+                    <div className="sm:col-span-2">
+                      <input
+                        type="number"
+                        min={1}
+                        max={24}
+                        title="Max posts to show"
+                        value={sec.data?.count ?? 6}
+                        onChange={(e) => updateSectionData(idx, 'count', Math.min(24, Math.max(1, Number(e.target.value) || 6)))}
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm font-mono"
+                        placeholder="Count"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Multi-Category Dropdown Filter */}
+                  <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                          Category Filter (1 or more)
+                        </label>
+                        <Link to="/admin/categories" className="text-[11px] font-semibold text-blue-500 hover:underline">
+                          + Manage Categories
+                        </Link>
+                      </div>
+                      <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(sec.data?.featuredOnly)}
+                          onChange={(e) => updateSectionData(idx, 'featuredOnly', e.target.checked)}
+                        />
+                        Pinned Featured Posts Only
+                      </label>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value=""
+                        onChange={(e) => addCategoryToSection(idx, e.target.value)}
+                        className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium min-w-[210px]"
+                      >
+                        <option value="">
+                          {availableCats.length > 0 ? '+ Add category to filter...' : 'All categories selected'}
+                        </option>
+                        {availableCats.map((cat) => (
+                          <option key={cat} value={cat}>{cat}</option>
+                        ))}
+                      </select>
+
+                      {selectedCats.length === 0 ? (
+                        <span className="text-xs text-slate-500">
+                          Showing posts from <strong>All Categories</strong>
+                        </span>
+                      ) : (
+                        <>
+                          {selectedCats.map((cat) => (
+                            <span
+                              key={cat}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            >
+                              {cat}
+                              <button
+                                type="button"
+                                onClick={() => removeCategoryFromSection(idx, cat)}
+                                aria-label={`Remove ${cat}`}
+                                className="hover:text-rose-500"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </span>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => updateSectionData(idx, 'categories', [])}
+                            className="text-xs text-slate-400 hover:text-rose-500 ml-1"
+                          >
+                            Clear all
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {['youtube_hub', 'resume_highlights', 'newsletter_cta'].includes(sec.type) && (
                 <div className="grid sm:grid-cols-2 gap-3">
                   <input placeholder="Section Title" value={sec.data?.title || ''} onChange={(e) => updateSectionData(idx, 'title', e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
                   <input placeholder="Subtitle" value={sec.data?.subtitle || ''} onChange={(e) => updateSectionData(idx, 'subtitle', e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />

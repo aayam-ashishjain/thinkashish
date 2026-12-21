@@ -4,6 +4,39 @@ import { toSlug } from '../utils/slugify.js';
 
 const router = Router();
 
+async function syncHomepageCategoryFilters(client, oldName, newName) {
+  const cfg = await client.query("SELECT value FROM site_config WHERE key = 'homepage'");
+  const homepage = cfg.rows[0]?.value;
+  if (!homepage || !Array.isArray(homepage.sections)) return;
+
+  let changed = false;
+  const sections = homepage.sections.map((sec) => {
+    if (sec?.type !== 'featured_posts' || !Array.isArray(sec?.data?.categories)) return sec;
+    const prevCats = sec.data.categories;
+    if (!prevCats.includes(oldName)) return sec;
+
+    changed = true;
+    const nextCats = newName
+      ? Array.from(new Set(prevCats.map((c) => (c === oldName ? newName : c))))
+      : prevCats.filter((c) => c !== oldName);
+
+    return {
+      ...sec,
+      data: {
+        ...sec.data,
+        categories: nextCats,
+      },
+    };
+  });
+
+  if (changed) {
+    await client.query(
+      "UPDATE site_config SET value = $1::jsonb, updated_at = NOW() WHERE key = 'homepage'",
+      [JSON.stringify({ ...homepage, sections })]
+    );
+  }
+}
+
 router.get('/', async (_req, res) => {
   try {
     const { rows } = await pool.query(`
@@ -81,10 +114,10 @@ router.put('/:id', async (req, res) => {
       [newName, newSlug, newDesc, req.params.id]
     );
 
-    // Keep posts & videos synced when a category is renamed
     if (oldName !== newName) {
       await client.query('UPDATE posts SET category = $1 WHERE category = $2', [newName, oldName]);
       await client.query('UPDATE videos SET category = $1 WHERE category = $2', [newName, oldName]);
+      await syncHomepageCategoryFilters(client, oldName, newName);
     }
 
     await client.query('COMMIT');
@@ -118,6 +151,7 @@ router.delete('/:id', async (req, res) => {
     const oldName = existing.rows[0].name;
     await client.query("UPDATE posts SET category = 'General' WHERE category = $1", [oldName]);
     await client.query("UPDATE videos SET category = 'General' WHERE category = $1", [oldName]);
+    await syncHomepageCategoryFilters(client, oldName, null);
     await client.query('DELETE FROM categories WHERE id = $1', [req.params.id]);
 
     await client.query('COMMIT');

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Play, CheckCircle2 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
@@ -11,8 +11,9 @@ import HeroCarousel from '../components/home/HeroCarousel';
 const isHeroSection = (sec) => sec?.type === 'hero' || sec?.type === 'hero_html';
 
 export default function HomePage() {
-  const { site } = useSite();
-  const [posts, setPosts] = useState([]);
+  const { site, ready } = useSite();
+  const [postsBySection, setPostsBySection] = useState({});
+  const [loadingPosts, setLoadingPosts] = useState(true);
   const [videos, setVideos] = useState([]);
   const [resume, setResume] = useState(null);
   const [newsletter, setNewsletter] = useState({ email: '', name: '', website_hp: '' });
@@ -27,15 +28,62 @@ export default function HomePage() {
 
   useEffect(() => {
     Promise.all([
-      apiFetch('/api/public/posts?limit=6').catch(() => ({ posts: [] })),
       apiFetch('/api/public/videos?limit=6').catch(() => ({ videos: [] })),
       apiFetch('/api/public/resume').catch(() => ({ resume: null })),
-    ]).then(([pRes, vRes, rRes]) => {
-      setPosts(pRes.posts || []);
+    ]).then(([vRes, rRes]) => {
       setVideos(vRes.videos || []);
       setResume(rRes.resume || null);
     });
   }, []);
+
+  const sections = useMemo(
+    () => (site?.homepage?.sections || []).filter((s) => s.visible !== false),
+    [site?.homepage?.sections]
+  );
+
+  // Build a stable signature for every visible featured_posts block so each fetches its own category slice
+  const featuredBlocksKey = useMemo(() => {
+    const specs = sections
+      .filter((s) => s.type === 'featured_posts')
+      .map((s) => ({
+        id: s.id,
+        count: Math.min(24, Math.max(1, Number(s.data?.count) || 6)),
+        categories: Array.isArray(s.data?.categories) ? s.data.categories.filter(Boolean) : [],
+        featuredOnly: Boolean(s.data?.featuredOnly),
+      }));
+    return JSON.stringify(specs);
+  }, [sections]);
+
+  useEffect(() => {
+    if (!ready) return undefined;
+    let cancelled = false;
+    const specs = JSON.parse(featuredBlocksKey);
+
+    if (specs.length === 0) {
+      setPostsBySection({});
+      setLoadingPosts(false);
+      return undefined;
+    }
+
+    setLoadingPosts(true);
+    Promise.all(
+      specs.map(async (spec) => {
+        const qs = new URLSearchParams({ limit: String(spec.count) });
+        spec.categories.forEach((cat) => qs.append('category', cat));
+        if (spec.featuredOnly) qs.set('featured', 'true');
+        const res = await apiFetch(`/api/public/posts?${qs.toString()}`).catch(() => ({ posts: [] }));
+        return [spec.id, res.posts || []];
+      })
+    ).then((entries) => {
+      if (cancelled) return;
+      setPostsBySection(Object.fromEntries(entries));
+      setLoadingPosts(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, featuredBlocksKey]);
 
   async function handleSubscribe(e) {
     e.preventDefault();
@@ -52,7 +100,6 @@ export default function HomePage() {
     }
   }
 
-  const sections = (site?.homepage?.sections || []).filter((s) => s.visible !== false);
   const heroSlides = sections.filter(isHeroSection);
   const heroCarouselConfig = site?.homepage?.heroCarousel || {};
   let heroCarouselRendered = false;
@@ -69,23 +116,55 @@ export default function HomePage() {
         }
 
         if (section.type === 'featured_posts') {
-          const slice = posts.slice(0, d.count || 6);
+          const selectedCats = Array.isArray(d.categories) ? d.categories.filter(Boolean) : [];
+          const sectionPosts = postsBySection[section.id] || [];
+          const browseUrl =
+            selectedCats.length === 1
+              ? `/blog?category=${encodeURIComponent(selectedCats[0])}`
+              : '/blog';
+          const browseLabel =
+            selectedCats.length === 1 ? `More in ${selectedCats[0]}` : 'Browse all articles';
+
           return (
             <section key={section.id}>
-              <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+              <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
                 <div>
                   <h2 className="text-3xl font-bold tracking-tight">{d.title || 'Latest Articles'}</h2>
                   {d.subtitle && <p className="mt-1 text-slate-600 dark:text-slate-400">{d.subtitle}</p>}
+                  {selectedCats.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {selectedCats.map((cat) => (
+                        <Link
+                          key={cat}
+                          to={`/blog?category=${encodeURIComponent(cat)}`}
+                          className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-blue-500 transition"
+                        >
+                          {cat}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <Link to="/blog" className="text-sm font-semibold inline-flex items-center gap-1" style={{ color: 'var(--accent-color)' }}>
-                  Browse all articles <ArrowRight className="w-4 h-4" />
+                <Link to={browseUrl} className="text-sm font-semibold inline-flex items-center gap-1" style={{ color: 'var(--accent-color)' }}>
+                  {browseLabel} <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
-              {slice.length === 0 ? (
-                <p className="text-slate-500 text-sm">Publish your first article in Admin -&gt; Posts &amp; Pages.</p>
+
+              {loadingPosts && sectionPosts.length === 0 ? (
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {[1, 2, 3].map((n) => (
+                    <div key={n} className="h-72 rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
+                  ))}
+                </div>
+              ) : sectionPosts.length === 0 ? (
+                <p className="text-slate-500 text-sm">
+                  {selectedCats.length > 0
+                    ? `No published articles found in ${selectedCats.join(', ')} yet.`
+                    : 'Publish your first article in Admin -> Posts & Pages.'}
+                </p>
               ) : (
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {slice.map((post) => (
+                  {sectionPosts.map((post) => (
                     <PostCard key={post.id} post={post} />
                   ))}
                 </div>
