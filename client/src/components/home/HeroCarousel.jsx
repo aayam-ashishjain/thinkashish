@@ -33,7 +33,7 @@ function HeroSlideContent({ section }) {
   }
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 text-white p-8 sm:p-14 shadow-xl min-h-[340px] flex flex-col justify-center">
+    <div className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 text-white p-6 sm:p-10 lg:p-14 shadow-xl min-h-[280px] sm:min-h-[340px] flex flex-col justify-center">
       {d.backgroundImage ? (
         <>
           <img
@@ -56,7 +56,7 @@ function HeroSlideContent({ section }) {
             <Sparkles className="w-3.5 h-3.5" /> {d.eyebrow}
           </div>
         )}
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08]">
+        <h1 className="fluid-hero-title font-bold tracking-tight">
           {d.headline}
         </h1>
         {d.subheadline && (

@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CheckCircle2 } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
+import { apiFetch } from '../../lib/api';
 import AdSlot from '../ads/AdSlot';
 
 export default function Footer() {
@@ -8,14 +10,33 @@ export default function Footer() {
   const general = site?.general || {};
   const social = general.social || {};
   const footerMenu = site?.menus?.footer || [];
+  const [email, setEmail] = useState('');
+  const [subMsg, setSubMsg] = useState('');
+  const [subErr, setSubErr] = useState('');
+
+  async function handleFooterSubscribe(e) {
+    e.preventDefault();
+    setSubMsg('');
+    setSubErr('');
+    try {
+      const res = await apiFetch('/api/public/newsletter', {
+        method: 'POST',
+        body: JSON.stringify({ email, source: 'footer' }),
+      });
+      setSubMsg(res.message);
+      setEmail('');
+    } catch (err) {
+      setSubErr(err.message);
+    }
+  }
 
   return (
-    <footer className="no-print border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 mt-20">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8">
+    <footer className="no-print border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 mt-16 sm:mt-24">
+      <div className="fluid-shell pt-8">
         <AdSlot slotKey="footer" />
       </div>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid gap-8 md:grid-cols-3">
-        <div>
+      <div className="fluid-shell py-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="sm:col-span-2 lg:col-span-1">
           {general.logoUrl ? (
             <img
               src={general.logoUrl}
@@ -77,8 +98,35 @@ export default function Footer() {
               ))}
           </div>
         </div>
+
+        <div>
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Newsletter</h4>
+          <p className="text-xs text-slate-500 mb-3">New articles directly in your inbox. Zero noise.</p>
+          <form onSubmit={handleFooterSubscribe} className="flex flex-col gap-2">
+            <input
+              type="email"
+              required
+              placeholder="you@company.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-xs"
+            />
+            <button
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-white"
+              style={{ backgroundColor: 'var(--accent-color)' }}
+            >
+              Join Mailing List
+            </button>
+          </form>
+          {subMsg && (
+            <p className="mt-2 text-xs text-emerald-500 flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5" /> {subMsg}
+            </p>
+          )}
+          {subErr && <p className="mt-2 text-xs text-rose-500">{subErr}</p>}
+        </div>
       </div>
-      <div className="border-t border-slate-200 dark:border-slate-800 py-5 text-center text-xs text-slate-500">
+      <div className="border-t border-slate-200 dark:border-slate-800 py-5 pb-20 sm:pb-6 text-center text-xs text-slate-500">
         © {new Date().getFullYear()} {general.ownerName || general.siteName}. All rights reserved.
       </div>
     </footer>

@@ -105,7 +105,7 @@ export default function HomePage() {
   let heroCarouselRendered = false;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-20">
+    <div className="fluid-shell py-6 sm:py-10 lg:py-12 space-y-14 sm:space-y-20">
       {sections.map((section) => {
         const d = section.data || {};
 
@@ -129,7 +129,7 @@ export default function HomePage() {
             <section key={section.id}>
               <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
                 <div>
-                  <h2 className="text-3xl font-bold tracking-tight">{d.title || 'Latest Articles'}</h2>
+                  <h2 className="fluid-section-title font-bold tracking-tight">{d.title || 'Latest Articles'}</h2>
                   {d.subtitle && <p className="mt-1 text-slate-600 dark:text-slate-400">{d.subtitle}</p>}
                   {selectedCats.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-1.5">
@@ -151,7 +151,7 @@ export default function HomePage() {
               </div>
 
               {loadingPosts && sectionPosts.length === 0 ? (
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
                   {[1, 2, 3].map((n) => (
                     <div key={n} className="h-72 rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
                   ))}
@@ -163,7 +163,7 @@ export default function HomePage() {
                     : 'Publish your first article in Admin -> Posts & Pages.'}
                 </p>
               ) : (
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
                   {sectionPosts.map((post) => (
                     <PostCard key={post.id} post={post} />
                   ))}
@@ -179,7 +179,7 @@ export default function HomePage() {
             <section key={section.id}>
               <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
                 <div>
-                  <h2 className="text-3xl font-bold tracking-tight">{d.title || 'Watch on YouTube'}</h2>
+                  <h2 className="fluid-section-title font-bold tracking-tight">{d.title || 'Watch on YouTube'}</h2>
                   {d.subtitle && <p className="mt-1 text-slate-600 dark:text-slate-400">{d.subtitle}</p>}
                 </div>
                 <Link to="/videos" className="text-sm font-semibold inline-flex items-center gap-1" style={{ color: 'var(--accent-color)' }}>
@@ -192,7 +192,7 @@ export default function HomePage() {
                   Add YouTube videos or sync your YouTube Channel RSS in <strong>Admin -&gt; YouTube Hub</strong>.
                 </div>
               ) : (
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
                   {slice.map((vid) => (
                     <Link
                       key={vid.id}
@@ -227,7 +227,7 @@ export default function HomePage() {
             >
               <div className="grid lg:grid-cols-3 gap-8 items-start">
                 <div className="lg:col-span-2">
-                  <h2 className="text-3xl font-bold tracking-tight">{d.title || 'Executive Track Record'}</h2>
+                  <h2 className="fluid-section-title font-bold tracking-tight">{d.title || 'Executive Track Record'}</h2>
                   <p className="mt-2 text-slate-600 dark:text-slate-400">{d.subtitle || resume.headline}</p>
                   <p className="mt-4 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{resume.summary}</p>
                   <div className="mt-6 flex flex-wrap gap-2">

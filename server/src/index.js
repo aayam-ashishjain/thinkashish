@@ -13,6 +13,7 @@ import adminCrmRoutes from './routes/adminCrm.js';
 import adminMediaRoutes from './routes/adminMedia.js';
 import adminCategoriesRoutes from './routes/adminCategories.js';
 import adminAiRoutes from './routes/adminAi.js';
+import adminMailingRoutes from './routes/adminMailing.js';
 
 dotenv.config();
 
@@ -39,7 +40,6 @@ app.use(
   })
 );
 
-// 12mb limit supports base64 PDF/DOCX resume uploads directly
 app.use(express.json({ limit: '12mb' }));
 
 app.get('/api/health', async (_req, res) => {
@@ -60,6 +60,7 @@ app.use('/api/admin/ai', requireAdmin, adminAiRoutes);
 app.use('/api/admin/settings', requireAdmin, adminSettingsRoutes);
 app.use('/api/admin/videos', requireAdmin, adminVideosRoutes);
 app.use('/api/admin/crm', requireAdmin, adminCrmRoutes);
+app.use('/api/admin/mailing', requireAdmin, adminMailingRoutes);
 app.use('/api/admin/media', requireAdmin, adminMediaRoutes);
 
 app.use((err, _req, res, _next) => {

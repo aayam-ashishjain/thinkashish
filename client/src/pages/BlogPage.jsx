@@ -55,10 +55,10 @@ export default function BlogPage() {
   const managedCategories = site?.categories || [];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+    <div className="fluid-shell py-6 sm:py-10">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight">Blog Center</h1>
+          <h1 className="fluid-page-title font-bold tracking-tight">Blog Center</h1>
           <p className="mt-2 text-slate-600 dark:text-slate-400">
             {pagination.total} published article{pagination.total === 1 ? '' : 's'}
             {category ? ` in ${category}` : ''}
@@ -127,7 +127,7 @@ export default function BlogPage() {
       <AdSlot slotKey="header" />
 
       {loading ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
           {[1, 2, 3].map((n) => (
             <div key={n} className="h-80 rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
           ))}
@@ -137,7 +137,7 @@ export default function BlogPage() {
           No articles matched your filter.
         </div>
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
           {posts.map((p) => (
             <PostCard key={p.id} post={p} />
           ))}

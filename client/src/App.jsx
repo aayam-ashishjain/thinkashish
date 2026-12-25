@@ -2,6 +2,7 @@ import React from 'react';
 import { Route, Routes, Outlet } from 'react-router-dom';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
+import FloatingButtons from './components/layout/FloatingButtons';
 import AdminLayout from './components/admin/AdminLayout';
 
 import HomePage from './pages/HomePage';
@@ -11,6 +12,7 @@ import CustomPageView from './pages/CustomPageView';
 import ResumePage from './pages/ResumePage';
 import VideosPage from './pages/VideosPage';
 import ContactPage from './pages/ContactPage';
+import UnsubscribePage from './pages/UnsubscribePage';
 
 import AdminLoginPage from './pages/admin/AdminLoginPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -19,6 +21,7 @@ import AdminPostEditorPage from './pages/admin/AdminPostEditorPage';
 import AdminCategoriesPage from './pages/admin/AdminCategoriesPage';
 import AdminFrontPageBuilder from './pages/admin/AdminFrontPageBuilder';
 import AdminMenusPage from './pages/admin/AdminMenusPage';
+import AdminMailingPage from './pages/admin/AdminMailingPage';
 import AdminCrmPage from './pages/admin/AdminCrmPage';
 import AdminCommentsPage from './pages/admin/AdminCommentsPage';
 import AdminResumePage from './pages/admin/AdminResumePage';
@@ -30,10 +33,11 @@ function PublicLayout() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="flex-1">
+      <main className="flex-1 min-w-0">
         <Outlet />
       </main>
       <Footer />
+      <FloatingButtons />
     </div>
   );
 }
@@ -49,6 +53,7 @@ export default function App() {
         <Route path="/resume" element={<ResumePage />} />
         <Route path="/videos" element={<VideosPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/unsubscribe" element={<UnsubscribePage />} />
       </Route>
 
       <Route path="/admin/login" element={<AdminLoginPage />} />
@@ -60,6 +65,7 @@ export default function App() {
         <Route path="categories" element={<AdminCategoriesPage />} />
         <Route path="frontpage" element={<AdminFrontPageBuilder />} />
         <Route path="menus" element={<AdminMenusPage />} />
+        <Route path="mailing" element={<AdminMailingPage />} />
         <Route path="crm" element={<AdminCrmPage />} />
         <Route path="comments" element={<AdminCommentsPage />} />
         <Route path="resume" element={<AdminResumePage />} />

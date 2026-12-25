@@ -16,7 +16,7 @@ export default function ResumePage() {
   if (!resume) return <div className="max-w-4xl mx-auto px-4 py-16 text-slate-500">Loading resume...</div>;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
+    <div className="fluid-shell max-w-5xl py-6 sm:py-10">
       <div className="no-print flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold">Executive Resume</h1>
         <div className="flex gap-2">
@@ -40,9 +40,9 @@ export default function ResumePage() {
         </div>
       </div>
 
-      <div className="print-container rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 sm:p-12 shadow-sm space-y-10">
+      <div className="print-container rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-10 lg:p-12 shadow-sm space-y-8 sm:space-y-10">
         <header className="border-b border-slate-200 dark:border-slate-800 pb-6">
-          <h2 className="text-4xl font-bold tracking-tight">{resume.fullName}</h2>
+          <h2 className="fluid-page-title font-bold tracking-tight">{resume.fullName}</h2>
           <p className="mt-2 text-lg font-medium" style={{ color: 'var(--accent-color)' }}>{resume.headline}</p>
           <div className="mt-4 flex flex-wrap gap-4 text-xs text-slate-600 dark:text-slate-400">
             {resume.location && <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {resume.location}</span>}

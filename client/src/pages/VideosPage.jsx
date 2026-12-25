@@ -28,10 +28,10 @@ export default function VideosPage() {
   const activeVideo = videos.find((v) => v.youtube_id === watchId);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+    <div className="fluid-shell py-6 sm:py-10">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight">YouTube Hub</h1>
+          <h1 className="fluid-page-title font-bold tracking-tight">YouTube Hub</h1>
           <p className="mt-2 text-slate-600 dark:text-slate-400">Watch embedded explainers directly here without leaving the site.</p>
         </div>
 
@@ -75,7 +75,7 @@ export default function VideosPage() {
           No videos matched this category yet. Add videos or sync your channel RSS inside <strong>Admin -&gt; YouTube Hub</strong>.
         </div>
       ) : (
-        <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
           {filtered.map((vid) => (
             <button
               key={vid.id}

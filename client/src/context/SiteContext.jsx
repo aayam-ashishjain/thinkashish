@@ -15,6 +15,17 @@ const DEFAULT_BOOTSTRAP = {
   adsense: { enabled: false, publisherId: '', slots: {} },
   menus: { header: [], footer: [] },
   homepage: { sections: [] },
+  whatsapp: {
+    enabled: false,
+    channelUrl: '',
+    channelLabel: 'Join WhatsApp Channel',
+    showDirectChat: false,
+    phoneNumber: '',
+    prefillMessage: '',
+    position: 'right',
+    showNewsletterFab: true,
+    showScrollTop: true,
+  },
   categories: [],
 };
 
@@ -29,7 +40,7 @@ export function SiteProvider({ children }) {
   const refreshSite = useCallback(async () => {
     try {
       const data = await apiFetch('/api/public/bootstrap');
-      setSite(data);
+      setSite({ ...DEFAULT_BOOTSTRAP, ...data });
       if (data?.theme?.accentColor) {
         document.documentElement.style.setProperty('--accent-color', data.theme.accentColor);
       }
@@ -54,7 +65,6 @@ export function SiteProvider({ children }) {
     localStorage.setItem('tp_theme_mode', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
-  // Inject AdSense script client-side if enabled and not already injected by Cloudflare Edge
   useEffect(() => {
     const pubId = site?.adsense?.publisherId;
     if (!site?.adsense?.enabled || !pubId) return;
