@@ -31,24 +31,25 @@ export default function Navbar() {
     e.preventDefault();
     if (!query.trim()) return;
     setSearchOpen(false);
+    setMobileOpen(false);
     navigate(`/blog?q=${encodeURIComponent(query.trim())}`);
     setQuery('');
   }
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md">
-      <div className="fluid-shell min-h-[4.25rem] py-2 flex items-center justify-between gap-3">
-        <Link to="/" className="flex flex-col items-start group min-w-0">
+    <header className="no-print sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md">
+      <div className="fluid-container min-h-[4.25rem] py-2 flex items-center justify-between gap-3">
+        <Link to="/" className="flex flex-col items-start group min-w-0 max-w-[68vw] sm:max-w-none">
           {logoUrl ? (
             <img
               src={logoUrl}
               alt={siteName}
-              className="h-8 sm:h-9 w-auto max-w-[160px] sm:max-w-[200px] object-contain"
+              className="h-8 sm:h-9 w-auto max-w-[155px] sm:max-w-[200px] object-contain"
             />
           ) : (
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <span
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-sm shadow-sm shrink-0"
+                className="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center text-white font-bold text-sm shadow-sm"
                 style={{ backgroundColor: 'var(--accent-color)' }}
               >
                 {siteName.slice(0, 1).toUpperCase()}
@@ -59,7 +60,7 @@ export default function Navbar() {
             </div>
           )}
           {punchline && (
-            <span className="mt-0.5 text-[10px] sm:text-[11px] font-medium tracking-tight text-slate-500 dark:text-slate-400 leading-tight max-w-[190px] sm:max-w-[260px] truncate">
+            <span className="mt-0.5 text-[10px] sm:text-[11px] font-medium tracking-tight text-slate-500 dark:text-slate-400 leading-tight max-w-full sm:max-w-[260px] truncate">
               {punchline}
             </span>
           )}
@@ -122,11 +123,11 @@ export default function Navbar() {
           })}
         </nav>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             onClick={() => setSearchOpen((s) => !s)}
             aria-label="Search articles"
-            className="p-2.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <Search className="w-4 h-4" />
           </button>
@@ -134,7 +135,7 @@ export default function Navbar() {
           <button
             onClick={toggleDarkMode}
             aria-label="Toggle theme"
-            className="p-2.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
@@ -151,8 +152,8 @@ export default function Navbar() {
 
           <button
             onClick={() => setMobileOpen((o) => !o)}
-            className="lg:hidden p-2.5 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-            aria-label="Menu"
+            className="lg:hidden w-9 h-9 rounded-lg flex items-center justify-center text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            aria-label="Toggle Menu"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -161,8 +162,8 @@ export default function Navbar() {
 
       {/* Inline Search Bar */}
       {searchOpen && (
-        <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-4 py-3">
-          <form onSubmit={handleSearch} className="max-w-2xl mx-auto flex gap-2">
+        <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 py-3">
+          <form onSubmit={handleSearch} className="fluid-container max-w-2xl flex gap-2">
             <input
               type="search"
               autoFocus
@@ -182,56 +183,58 @@ export default function Navbar() {
         </div>
       )}
 
-      {/* Mobile / Tablet Drawer */}
+      {/* Mobile & Tablet Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-4 space-y-1 max-h-[75dvh] overflow-y-auto shadow-xl">
-          {headerMenu.map((item) => (
-            <div key={item.id || item.label}>
-              {item.external ? (
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => setMobileOpen(false)}
-                  className="block py-2.5 px-2 rounded-lg text-base font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900"
-                >
-                  {item.label}
-                </a>
-              ) : (
-                <Link
-                  to={item.url}
-                  onClick={() => setMobileOpen(false)}
-                  className="block py-2.5 px-2 rounded-lg text-base font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900"
-                >
-                  {item.label}
-                </Link>
-              )}
-              {item.children?.length > 0 && (
-                <div className="pl-4 space-y-1 border-l border-slate-200 dark:border-slate-800 ml-3 mb-2">
-                  {item.children.map((sub) => (
-                    <Link
-                      key={sub.id || sub.label}
-                      to={sub.url}
-                      onClick={() => setMobileOpen(false)}
-                      className="block py-2 px-2 text-sm text-slate-600 dark:text-slate-400"
-                    >
-                      {sub.label}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-          {user && (
-            <Link
-              to="/admin"
-              onClick={() => setMobileOpen(false)}
-              className="mt-2 block text-center py-2.5 rounded-xl text-sm font-semibold text-white"
-              style={{ backgroundColor: 'var(--accent-color)' }}
-            >
-              Open Admin Dashboard
-            </Link>
-          )}
+        <div className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 max-h-[75dvh] overflow-y-auto">
+          <div className="fluid-container py-4 space-y-1">
+            {headerMenu.map((item) => (
+              <div key={item.id || item.label}>
+                {item.external ? (
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => setMobileOpen(false)}
+                    className="block py-2.5 px-2 rounded-lg text-base font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900"
+                  >
+                    {item.label}
+                  </a>
+                ) : (
+                  <Link
+                    to={item.url}
+                    onClick={() => setMobileOpen(false)}
+                    className="block py-2.5 px-2 rounded-lg text-base font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900"
+                  >
+                    {item.label}
+                  </Link>
+                )}
+                {item.children?.length > 0 && (
+                  <div className="pl-4 space-y-0.5 border-l border-slate-200 dark:border-slate-800 ml-3 mb-2">
+                    {item.children.map((sub) => (
+                      <Link
+                        key={sub.id || sub.label}
+                        to={sub.url}
+                        onClick={() => setMobileOpen(false)}
+                        className="block py-2 px-2 text-sm text-slate-600 dark:text-slate-400"
+                      >
+                        {sub.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+            {user && (
+              <Link
+                to="/admin"
+                onClick={() => setMobileOpen(false)}
+                className="mt-3 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold text-white"
+                style={{ backgroundColor: 'var(--accent-color)' }}
+              >
+                <Shield className="w-4 h-4" /> Open Admin Dashboard
+              </Link>
+            )}
+          </div>
         </div>
       )}
     </header>

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import pool from '../db.js';
 import { cleanArticleHtml, estimateReadingTime, toSlug } from '../utils/slugify.js';
+import { broadcastPostToSubscribers } from '../utils/mailer.js';
 
 const router = Router();
 
@@ -133,7 +134,18 @@ router.post('/', async (req, res) => {
         publishedAt,
       ]
     );
-    res.status(201).json({ post: rows[0] });
+
+    const post = rows[0];
+    let broadcast = null;
+    if (body.notify_subscribers && post.type === 'post' && post.status === 'published') {
+      broadcast = await broadcastPostToSubscribers({
+        post,
+        segmentTag: body.notify_segment_tag || '',
+        subjectOverride: body.notify_subject || '',
+      });
+    }
+
+    res.status(201).json({ post, broadcast });
   } catch (err) {
     if (err.code === '23505') {
       return res.status(409).json({ error: 'Slug already exists. Pick a unique URL slug.' });
@@ -190,13 +202,50 @@ router.put('/:id', async (req, res) => {
         req.params.id,
       ]
     );
-    res.json({ post: rows[0] });
+
+    const post = rows[0];
+    let broadcast = null;
+    if (body.notify_subscribers && post.type === 'post' && post.status === 'published') {
+      broadcast = await broadcastPostToSubscribers({
+        post,
+        segmentTag: body.notify_segment_tag || '',
+        subjectOverride: body.notify_subject || '',
+      });
+    }
+
+    res.json({ post, broadcast });
   } catch (err) {
     if (err.code === '23505') {
       return res.status(409).json({ error: 'Slug already exists.' });
     }
     console.error('Update post error:', err);
     res.status(500).json({ error: 'Failed to update post' });
+  }
+});
+
+// 1-Click Broadcast for any already-published blog post
+router.post('/:id/broadcast', async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT * FROM posts WHERE id = $1', [req.params.id]);
+    const post = rows[0];
+    if (!post) return res.status(404).json({ error: 'Post not found' });
+    if (post.type !== 'post' || post.status !== 'published') {
+      return res.status(400).json({ error: 'Only published blog articles can be emailed to subscribers.' });
+    }
+
+    const broadcast = await broadcastPostToSubscribers({
+      post,
+      segmentTag: req.body?.segment_tag || '',
+      subjectOverride: req.body?.subject || '',
+    });
+
+    if (broadcast.skipped && broadcast.error) {
+      return res.status(400).json({ error: broadcast.error, broadcast });
+    }
+    res.json({ broadcast });
+  } catch (err) {
+    console.error('Post broadcast error:', err);
+    res.status(500).json({ error: err.message || 'Failed to broadcast article' });
   }
 });
 

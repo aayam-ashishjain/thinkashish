@@ -35,8 +35,8 @@ export default function ContactPage() {
   }
 
   return (
-    <div className="fluid-shell max-w-3xl py-8 sm:py-12">
-      <h1 className="fluid-page-title font-bold tracking-tight">Work With Me</h1>
+    <div className="fluid-container max-w-3xl py-6 sm:py-12">
+      <h1 className="fluid-page-title font-bold">Work With Me</h1>
       <p className="mt-2 text-slate-600 dark:text-slate-400">
         Advisory, technical architecture reviews, speaking engagements, or leadership collaboration. Drop details below and it goes straight into my inbox.
       </p>

@@ -10,12 +10,13 @@ export default function VideosPage() {
   const [params, setParams] = useSearchParams();
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeCategory, setActiveCategory] = useState('');
+
   const watchId = params.get('watch');
+  const activeCategory = params.get('category') || '';
 
   useEffect(() => {
     setPageMeta({ title: 'YouTube Hub', description: 'Embedded YouTube explainers, tech walkthroughs, and talks.' });
-    apiFetch('/api/public/videos?limit=48')
+    apiFetch('/api/public/videos?limit=50')
       .then((res) => setVideos(res.videos || []))
       .finally(() => setLoading(false));
   }, []);
@@ -27,18 +28,35 @@ export default function VideosPage() {
   const filtered = activeCategory ? videos.filter((v) => v.category === activeCategory) : videos;
   const activeVideo = videos.find((v) => v.youtube_id === watchId);
 
+  function setCategoryFilter(nextCat) {
+    const next = new URLSearchParams(params);
+    if (nextCat) next.set('category', nextCat);
+    else next.delete('category');
+    setParams(next);
+  }
+
+  function openWatch(ytId) {
+    const next = new URLSearchParams(params);
+    if (ytId) next.set('watch', ytId);
+    else next.delete('watch');
+    setParams(next);
+  }
+
   return (
-    <div className="fluid-shell py-6 sm:py-10">
+    <div className="fluid-container py-6 sm:py-10">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="fluid-page-title font-bold tracking-tight">YouTube Hub</h1>
-          <p className="mt-2 text-slate-600 dark:text-slate-400">Watch embedded explainers directly here without leaving the site.</p>
+          <h1 className="fluid-page-title font-bold">YouTube Hub</h1>
+          <p className="mt-2 text-slate-600 dark:text-slate-400">
+            Watch embedded explainers directly here without leaving the site
+            {activeCategory ? ` · Category: ${activeCategory}` : ''}.
+          </p>
         </div>
 
         <select
           aria-label="Filter videos by category"
           value={activeCategory}
-          onChange={(e) => setActiveCategory(e.target.value)}
+          onChange={(e) => setCategoryFilter(e.target.value)}
           className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm font-medium min-w-[200px]"
         >
           <option value="">All Categories</option>
@@ -52,7 +70,7 @@ export default function VideosPage() {
         <div className="mt-8 rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-black shadow-2xl">
           <div className="flex items-center justify-between px-4 py-3 bg-slate-900 text-white">
             <span className="text-sm font-semibold truncate">{activeVideo?.title || 'Now Playing'}</span>
-            <button onClick={() => setParams({})} className="p-1 rounded-lg hover:bg-slate-800">
+            <button onClick={() => openWatch('')} className="p-1 rounded-lg hover:bg-slate-800">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -75,18 +93,18 @@ export default function VideosPage() {
           No videos matched this category yet. Add videos or sync your channel RSS inside <strong>Admin -&gt; YouTube Hub</strong>.
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+        <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filtered.map((vid) => (
             <button
               key={vid.id}
               onClick={() => {
-                setParams({ watch: vid.youtube_id });
+                openWatch(vid.youtube_id);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className="text-left group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden hover:border-slate-400 dark:hover:border-slate-600 transition"
             >
               <div className="relative aspect-video bg-slate-900">
-                <img src={vid.thumbnail_url} alt={vid.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                <img src={vid.thumbnail_url} alt={vid.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
                 <span className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/15">
                   <span className="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg">
                     <Play className="w-5 h-5 fill-current ml-0.5" />

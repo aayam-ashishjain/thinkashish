@@ -1,177 +1,97 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUp, CheckCircle2, Mail, MessageCircle, X } from 'lucide-react';
+import { ArrowUp, MessageCircle } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
-import { apiFetch } from '../../lib/api';
 
 function WhatsAppIcon({ className = 'w-5 h-5' }) {
   return (
     <svg viewBox="0 0 32 32" fill="currentColor" className={className} aria-hidden="true">
-      <path d="M16.01 3.2c-7.07 0-12.81 5.74-12.81 12.81 0 2.26.59 4.46 1.71 6.4L3.1 29l6.78-1.78a12.76 12.76 0 0 0 6.13 1.56h.01c7.07 0 12.81-5.74 12.81-12.81 0-3.42-1.33-6.64-3.75-9.05A12.73 12.73 0 0 0 16.01 3.2zm0 23.42h-.01a10.6 10.6 0 0 1-5.41-1.48l-.39-.23-4.02 1.06 1.07-3.92-.25-.4a10.58 10.58 0 0 1-1.63-5.64c0-5.86 4.77-10.63 10.64-10.63 2.84 0 5.51 1.11 7.52 3.12a10.56 10.56 0 0 1 3.11 7.52c0 5.87-4.77 10.6-10.63 10.6zm5.83-7.95c-.32-.16-1.89-.93-2.18-1.04-.29-.11-.5-.16-.72.16-.21.32-.83 1.04-1.01 1.25-.19.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.19-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.11-.21.05-.4-.03-.56-.08-.16-.72-1.73-.98-2.37-.26-.62-.52-.54-.72-.55h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.67 0 1.57 1.15 3.1 1.31 3.31.16.21 2.26 3.45 5.47 4.84.76.33 1.36.53 1.82.68.76.24 1.46.21 2.01.13.61-.09 1.89-.77 2.16-1.52.27-.75.27-1.39.19-1.52-.08-.13-.29-.21-.61-.37z" />
+      <path d="M16.004 3C8.832 3 3 8.828 3 16c0 2.54.736 4.91 2.004 6.912L3.5 29l6.262-1.472A12.93 12.93 0 0 0 16.004 29C23.172 29 29 23.172 29 16S23.172 3 16.004 3zm0 23.62c-2.164 0-4.18-.65-5.864-1.762l-.42-.276-3.716.874.892-3.614-.294-.444A10.556 10.556 0 0 1 5.384 16c0-5.854 4.764-10.62 10.62-10.62 5.856 0 10.616 4.766 10.616 10.62 0 5.854-4.76 10.62-10.616 10.62zm5.826-7.96c-.318-.16-1.888-.932-2.18-1.038-.292-.106-.504-.16-.716.16-.212.318-.822 1.038-1.008 1.25-.186.212-.372.238-.69.08-.318-.16-1.344-.496-2.56-1.58-.946-.844-1.584-1.886-1.77-2.204-.186-.318-.02-.49.14-.648.144-.144.318-.372.478-.558.16-.186.212-.318.318-.53.106-.212.054-.398-.026-.558-.08-.16-.716-1.726-.982-2.362-.258-.62-.52-.536-.716-.546-.186-.01-.398-.01-.61-.01s-.558.08-.85.398c-.292.318-1.114 1.09-1.114 2.656s1.14 3.08 1.3 3.292c.16.212 2.244 3.428 5.438 4.808.76.328 1.354.524 1.816.67.762.242 1.456.208 2.004.126.612-.092 1.888-.772 2.154-1.516.266-.744.266-1.382.186-1.516-.08-.134-.292-.214-.61-.374z" />
     </svg>
   );
 }
 
 export default function FloatingButtons() {
   const { site } = useSite();
-  const wa = site?.whatsapp || {};
   const [showTop, setShowTop] = useState(false);
-  const [subModalOpen, setSubModalOpen] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', website_hp: '' });
-  const [status, setStatus] = useState({ loading: false, msg: '', err: '' });
+
+  const wa = site?.general?.whatsapp || {};
+  const showChannel = Boolean(wa.enabled && wa.channelUrl?.trim());
+  const cleanChatDigits = String(wa.chatNumber || '').replace(/[^0-9]/g, '');
+  const showDirectChat = Boolean(wa.directChatEnabled && cleanChatDigits.length >= 8);
+  const allowScrollTop = wa.showScrollTop !== false;
+  const isLeft = wa.position === 'bottom-left';
 
   useEffect(() => {
-    const onScroll = () => setShowTop(window.scrollY > 420);
+    if (!allowScrollTop) return undefined;
+    const onScroll = () => setShowTop(window.scrollY > 360);
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [allowScrollTop]);
 
-  async function handleSubscribe(e) {
-    e.preventDefault();
-    setStatus({ loading: true, msg: '', err: '' });
-    try {
-      const res = await apiFetch('/api/public/newsletter', {
-        method: 'POST',
-        body: JSON.stringify({ ...form, source: 'floating_modal' }),
-      });
-      setStatus({ loading: false, msg: res.message, err: '' });
-      setForm({ name: '', email: '', website_hp: '' });
-    } catch (err) {
-      setStatus({ loading: false, msg: '', err: err.message });
-    }
+  if (!showChannel && !showDirectChat && !(allowScrollTop && showTop)) {
+    return null;
   }
 
-  const sideClass = wa.position === 'left' ? 'left-4 sm:left-6 items-start' : 'right-4 sm:right-6 items-end';
-  const hasChannel = Boolean(wa.enabled && wa.channelUrl?.trim());
-  const cleanPhone = String(wa.phoneNumber || '').replace(/[^0-9]/g, '');
-  const hasDirectChat = Boolean(wa.enabled && wa.showDirectChat && cleanPhone.length >= 8);
-  const directChatUrl = hasDirectChat
-    ? `https://wa.me/${cleanPhone}${wa.prefillMessage ? `?text=${encodeURIComponent(wa.prefillMessage)}` : ''}`
+  const chatHref = showDirectChat
+    ? `https://wa.me/${cleanChatDigits}${wa.chatPrefill ? `?text=${encodeURIComponent(wa.chatPrefill)}` : ''}`
     : '';
 
-  const showNewsletter = wa.showNewsletterFab !== false;
-  const showScrollTop = wa.showScrollTop !== false && showTop;
-
-  if (!hasChannel && !hasDirectChat && !showNewsletter && !showScrollTop) return null;
-
   return (
-    <>
-      <div className={`no-print fixed safe-fab-bottom z-40 flex flex-col gap-2.5 ${sideClass}`}>
-        {showScrollTop && (
-          <button
-            type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            aria-label="Scroll to top"
-            className="w-11 h-11 rounded-full border border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 text-slate-700 dark:text-slate-200 backdrop-blur-md shadow-lg hover:scale-105 transition flex items-center justify-center"
-          >
-            <ArrowUp className="w-4 h-4" />
-          </button>
-        )}
-
-        {showNewsletter && (
-          <button
-            type="button"
-            onClick={() => {
-              setStatus({ loading: false, msg: '', err: '' });
-              setSubModalOpen(true);
-            }}
-            aria-label="Subscribe to Newsletter"
-            className="group h-11 rounded-full text-white shadow-lg hover:scale-105 transition flex items-center gap-2 px-3.5 sm:px-4"
-            style={{ backgroundColor: 'var(--accent-color)' }}
-          >
-            <Mail className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">Subscribe</span>
-          </button>
-        )}
-
-        {hasDirectChat && (
-          <a
-            href={directChatUrl}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Chat on WhatsApp"
-            className="h-11 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg hover:scale-105 transition flex items-center gap-2 px-3.5 sm:px-4"
-          >
-            <MessageCircle className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">WhatsApp Chat</span>
-          </a>
-        )}
-
-        {hasChannel && (
-          <a
-            href={wa.channelUrl}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={wa.channelLabel || 'Join WhatsApp Channel'}
-            className="h-12 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 font-bold shadow-xl hover:scale-105 transition flex items-center gap-2 px-3.5 sm:px-4"
-          >
-            <WhatsAppIcon className="w-5 h-5 shrink-0" />
-            <span className="hidden sm:inline text-xs font-bold whitespace-nowrap">
-              {wa.channelLabel || 'Join WhatsApp Channel'}
-            </span>
-          </a>
-        )}
-      </div>
-
-      {/* Quick Subscribe Modal */}
-      {subModalOpen && (
-        <div className="no-print fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-7 shadow-2xl space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-xl font-bold">Join the Mailing List</h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  Get new articles, architecture breakdowns, and YouTube explainers straight in your inbox. Unsubscribe anytime in 1 click.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSubModalOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubscribe} className="space-y-3">
-              <input
-                type="text"
-                tabIndex={-1}
-                autoComplete="off"
-                value={form.website_hp}
-                onChange={(e) => setForm({ ...form, website_hp: e.target.value })}
-                className="hidden"
-              />
-              <input
-                placeholder="Your first name (optional)"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm"
-              />
-              <input
-                required
-                type="email"
-                placeholder="you@company.com"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm"
-              />
-              {status.msg && (
-                <div className="text-sm text-emerald-500 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" /> {status.msg}
-                </div>
-              )}
-              {status.err && <div className="text-sm text-rose-500">{status.err}</div>}
-              <button
-                disabled={status.loading}
-                className="w-full py-2.5 rounded-xl text-sm font-semibold text-white disabled:opacity-60"
-                style={{ backgroundColor: 'var(--accent-color)' }}
-              >
-                {status.loading ? 'Subscribing...' : 'Subscribe Free'}
-              </button>
-            </form>
-          </div>
-        </div>
+    <div
+      className={`no-print fixed floating-safe-bottom z-40 flex flex-col gap-2.5 ${
+        isLeft ? 'left-4 sm:left-6 items-start' : 'right-4 sm:right-6 items-end'
+      }`}
+    >
+      {allowScrollTop && showTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Back to top"
+          title="Back to top"
+          className="w-11 h-11 rounded-full border border-slate-300/80 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/90 text-slate-700 dark:text-slate-200 backdrop-blur-md shadow-lg hover:scale-105 active:scale-95 transition flex items-center justify-center"
+        >
+          <ArrowUp className="w-4 h-4" />
+        </button>
       )}
-    </>
+
+      {showDirectChat && (
+        <a
+          href={chatHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Message on WhatsApp"
+          title="Message directly on WhatsApp"
+          className="group inline-flex items-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/25 h-11 px-3.5 sm:px-4 text-xs font-semibold hover:scale-105 active:scale-95 transition"
+        >
+          <MessageCircle className="w-4 h-4 shrink-0" />
+          <span className="hidden sm:inline">WhatsApp Chat</span>
+        </a>
+      )}
+
+      {showChannel && (
+        <a
+          href={wa.channelUrl.trim()}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={wa.tooltip || wa.label || 'Join WhatsApp Channel'}
+          title={wa.tooltip || wa.label || 'Join WhatsApp Channel'}
+          className="group relative inline-flex items-center gap-2.5 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-slate-950 font-bold shadow-xl shadow-[#25D366]/30 h-12 px-3.5 sm:px-5 hover:scale-105 active:scale-95 transition"
+        >
+          <span className="relative flex h-6 w-6 items-center justify-center shrink-0">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white/60 opacity-75" />
+            <WhatsAppIcon className="relative w-6 h-6 text-slate-950" />
+          </span>
+          <span className="hidden sm:flex flex-col text-left leading-tight">
+            <span className="text-xs font-extrabold">{wa.label || 'WhatsApp Channel'}</span>
+            {wa.tooltip && (
+              <span className="text-[10px] font-medium text-slate-900/80 max-w-[165px] truncate">
+                {wa.tooltip}
+              </span>
+            )}
+          </span>
+        </a>
+      )}
+    </div>
   );
 }

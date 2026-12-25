@@ -57,10 +57,10 @@ app.use('/api/public', publicRoutes);
 app.use('/api/admin/posts', requireAdmin, adminPostsRoutes);
 app.use('/api/admin/categories', requireAdmin, adminCategoriesRoutes);
 app.use('/api/admin/ai', requireAdmin, adminAiRoutes);
+app.use('/api/admin/mailing', requireAdmin, adminMailingRoutes);
 app.use('/api/admin/settings', requireAdmin, adminSettingsRoutes);
 app.use('/api/admin/videos', requireAdmin, adminVideosRoutes);
 app.use('/api/admin/crm', requireAdmin, adminCrmRoutes);
-app.use('/api/admin/mailing', requireAdmin, adminMailingRoutes);
 app.use('/api/admin/media', requireAdmin, adminMediaRoutes);
 
 app.use((err, _req, res, _next) => {

@@ -21,7 +21,7 @@ import AdminPostEditorPage from './pages/admin/AdminPostEditorPage';
 import AdminCategoriesPage from './pages/admin/AdminCategoriesPage';
 import AdminFrontPageBuilder from './pages/admin/AdminFrontPageBuilder';
 import AdminMenusPage from './pages/admin/AdminMenusPage';
-import AdminMailingPage from './pages/admin/AdminMailingPage';
+import AdminMailingListPage from './pages/admin/AdminMailingListPage';
 import AdminCrmPage from './pages/admin/AdminCrmPage';
 import AdminCommentsPage from './pages/admin/AdminCommentsPage';
 import AdminResumePage from './pages/admin/AdminResumePage';
@@ -31,7 +31,7 @@ import AdminSettingsPage from './pages/admin/AdminSettingsPage';
 
 function PublicLayout() {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col overflow-x-clip">
       <Navbar />
       <main className="flex-1 min-w-0">
         <Outlet />
@@ -65,7 +65,7 @@ export default function App() {
         <Route path="categories" element={<AdminCategoriesPage />} />
         <Route path="frontpage" element={<AdminFrontPageBuilder />} />
         <Route path="menus" element={<AdminMenusPage />} />
-        <Route path="mailing" element={<AdminMailingPage />} />
+        <Route path="mailing-list" element={<AdminMailingListPage />} />
         <Route path="crm" element={<AdminCrmPage />} />
         <Route path="comments" element={<AdminCommentsPage />} />
         <Route path="resume" element={<AdminResumePage />} />

@@ -11,7 +11,7 @@ async function syncHomepageCategoryFilters(client, oldName, newName) {
 
   let changed = false;
   const sections = homepage.sections.map((sec) => {
-    if (sec?.type !== 'featured_posts' || !Array.isArray(sec?.data?.categories)) return sec;
+    if (!['featured_posts', 'youtube_hub'].includes(sec?.type) || !Array.isArray(sec?.data?.categories)) return sec;
     const prevCats = sec.data.categories;
     if (!prevCats.includes(oldName)) return sec;
 

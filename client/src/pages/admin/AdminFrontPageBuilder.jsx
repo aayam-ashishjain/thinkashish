@@ -14,6 +14,7 @@ import {
   Trash2,
   Upload,
   X,
+  Youtube,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { useSite } from '../../context/SiteContext';
@@ -181,11 +182,36 @@ export default function AdminFrontPageBuilder() {
     };
     setHomepage((h) => {
       const arr = [...h.sections];
-      let lastPostsIdx = -1;
+      let lastIdx = -1;
       arr.forEach((s, i) => {
-        if (s.type === 'featured_posts') lastPostsIdx = i;
+        if (s.type === 'featured_posts') lastIdx = i;
       });
-      if (lastPostsIdx >= 0) arr.splice(lastPostsIdx + 1, 0, newBlock);
+      if (lastIdx >= 0) arr.splice(lastIdx + 1, 0, newBlock);
+      else arr.push(newBlock);
+      return { ...h, sections: arr };
+    });
+  }
+
+  function addYouTubeHubBlock() {
+    const newBlock = {
+      id: `sec-youtube-${Date.now()}`,
+      type: 'youtube_hub',
+      visible: true,
+      data: {
+        title: 'YouTube Playlist Spotlight',
+        subtitle: 'Filter videos by one or more categories below.',
+        count: 3,
+        categories: [],
+        featuredOnly: false,
+      },
+    };
+    setHomepage((h) => {
+      const arr = [...h.sections];
+      let lastIdx = -1;
+      arr.forEach((s, i) => {
+        if (s.type === 'youtube_hub') lastIdx = i;
+      });
+      if (lastIdx >= 0) arr.splice(lastIdx + 1, 0, newBlock);
       else arr.push(newBlock);
       return { ...h, sections: arr };
     });
@@ -211,7 +237,7 @@ export default function AdminFrontPageBuilder() {
         apiFetch('/api/admin/settings/theme', { method: 'PUT', body: JSON.stringify({ value: theme }) }),
       ]);
       await refreshSite();
-      setMsg('Front page layout, category post blocks, logo & theme saved live.');
+      setMsg('Front page layout, category post & YouTube blocks, logo & theme saved live.');
     } catch (e) {
       setErr(e.message);
     }
@@ -226,7 +252,7 @@ export default function AdminFrontPageBuilder() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Front Page, Logo &amp; Hero Carousel</h1>
-          <p className="text-sm text-slate-500">Upload your logo &amp; punch line, build multiple Hero carousel slides, and stack multiple category-filtered Featured Posts sections.</p>
+          <p className="text-sm text-slate-500">Upload your logo &amp; punch line, build multiple Hero carousel slides, and stack multiple category-filtered Posts and YouTube Hub sections.</p>
         </div>
         <button onClick={saveAll} className="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-blue-700">
           <Save className="w-4 h-4" /> Save Changes
@@ -417,6 +443,13 @@ export default function AdminFrontPageBuilder() {
             </button>
             <button
               type="button"
+              onClick={addYouTubeHubBlock}
+              className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold inline-flex items-center gap-1 hover:bg-red-700"
+            >
+              <Youtube className="w-3.5 h-3.5" /> Add YouTube Hub Block
+            </button>
+            <button
+              type="button"
               onClick={() => insertHeroSlide('html')}
               className="px-3 py-1.5 rounded-lg bg-violet-600 text-white text-xs font-semibold inline-flex items-center gap-1 hover:bg-violet-700"
             >
@@ -441,22 +474,34 @@ export default function AdminFrontPageBuilder() {
 
         {homepage.sections.map((sec, idx) => {
           const isHero = sec.type === 'hero' || sec.type === 'hero_html';
+          const isFilterableFeed = sec.type === 'featured_posts' || sec.type === 'youtube_hub';
           const heroMode = sec.type === 'hero_html' || sec.data?.mode === 'html' ? 'html' : 'structured';
-          const canDelete = isHero || sec.type === 'featured_posts' || sec.type === 'custom_html';
+          const canDelete = isHero || isFilterableFeed || sec.type === 'custom_html';
 
           const selectedCats = Array.isArray(sec.data?.categories) ? sec.data.categories : [];
           const availableCats = allCategoryNames.filter((name) => !selectedCats.includes(name));
+          const isYoutube = sec.type === 'youtube_hub';
 
           return (
             <div key={sec.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-mono ${isHero ? 'bg-violet-600/15 text-violet-500' : sec.type === 'featured_posts' ? 'bg-emerald-600/15 text-emerald-500' : 'bg-blue-600/15 text-blue-500'}`}>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-xs font-mono ${
+                      isHero
+                        ? 'bg-violet-600/15 text-violet-500'
+                        : sec.type === 'featured_posts'
+                          ? 'bg-emerald-600/15 text-emerald-500'
+                          : isYoutube
+                            ? 'bg-red-600/15 text-red-500'
+                            : 'bg-blue-600/15 text-blue-500'
+                    }`}
+                  >
                     {isHero ? (heroMode === 'html' ? 'hero (HTML slide)' : 'hero (structured slide)') : sec.type}
                   </span>
-                  {sec.type === 'featured_posts' && (
+                  {isFilterableFeed && (
                     <span className="text-xs text-slate-500">
-                      {selectedCats.length === 0 ? 'All Categories' : `${selectedCats.length} categor${selectedCats.length === 1 ? 'y' : 'ies'}`} · {sec.data?.count || 6} posts
+                      {selectedCats.length === 0 ? 'All Categories' : `${selectedCats.length} categor${selectedCats.length === 1 ? 'y' : 'ies'}`} · {sec.data?.count || (isYoutube ? 3 : 6)} {isYoutube ? 'videos' : 'posts'}
                     </span>
                   )}
                   {!sec.visible && <span className="text-xs text-slate-400">(Hidden)</span>}
@@ -558,11 +603,11 @@ export default function AdminFrontPageBuilder() {
                 </div>
               )}
 
-              {sec.type === 'featured_posts' && (
+              {isFilterableFeed && (
                 <div className="space-y-4">
                   <div className="grid sm:grid-cols-12 gap-3">
                     <input
-                      placeholder="Section Title (e.g. AI & Architecture Deep Dives)"
+                      placeholder={isYoutube ? 'Section Title (e.g. Stock Market Explainers)' : 'Section Title (e.g. AI & Architecture Deep Dives)'}
                       value={sec.data?.title || ''}
                       onChange={(e) => updateSectionData(idx, 'title', e.target.value)}
                       className="sm:col-span-5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm font-medium"
@@ -578,9 +623,11 @@ export default function AdminFrontPageBuilder() {
                         type="number"
                         min={1}
                         max={24}
-                        title="Max posts to show"
-                        value={sec.data?.count ?? 6}
-                        onChange={(e) => updateSectionData(idx, 'count', Math.min(24, Math.max(1, Number(e.target.value) || 6)))}
+                        title={isYoutube ? 'Max videos to show' : 'Max posts to show'}
+                        value={sec.data?.count ?? (isYoutube ? 3 : 6)}
+                        onChange={(e) =>
+                          updateSectionData(idx, 'count', Math.min(24, Math.max(1, Number(e.target.value) || (isYoutube ? 3 : 6))))
+                        }
                         className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm font-mono"
                         placeholder="Count"
                       />
@@ -604,7 +651,7 @@ export default function AdminFrontPageBuilder() {
                           checked={Boolean(sec.data?.featuredOnly)}
                           onChange={(e) => updateSectionData(idx, 'featuredOnly', e.target.checked)}
                         />
-                        Pinned Featured Posts Only
+                        {isYoutube ? 'Pinned Featured Videos Only' : 'Pinned Featured Posts Only'}
                       </label>
                     </div>
 
@@ -624,14 +671,18 @@ export default function AdminFrontPageBuilder() {
 
                       {selectedCats.length === 0 ? (
                         <span className="text-xs text-slate-500">
-                          Showing posts from <strong>All Categories</strong>
+                          Showing {isYoutube ? 'videos' : 'posts'} from <strong>All Categories</strong>
                         </span>
                       ) : (
                         <>
                           {selectedCats.map((cat) => (
                             <span
                               key={cat}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                                isYoutube
+                                  ? 'bg-red-500/15 text-red-600 dark:text-red-400'
+                                  : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                              }`}
                             >
                               {cat}
                               <button
@@ -658,7 +709,7 @@ export default function AdminFrontPageBuilder() {
                 </div>
               )}
 
-              {['youtube_hub', 'resume_highlights', 'newsletter_cta'].includes(sec.type) && (
+              {['resume_highlights', 'newsletter_cta'].includes(sec.type) && (
                 <div className="grid sm:grid-cols-2 gap-3">
                   <input placeholder="Section Title" value={sec.data?.title || ''} onChange={(e) => updateSectionData(idx, 'title', e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
                   <input placeholder="Subtitle" value={sec.data?.subtitle || ''} onChange={(e) => updateSectionData(idx, 'subtitle', e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />

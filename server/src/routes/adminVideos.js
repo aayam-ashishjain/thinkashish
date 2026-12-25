@@ -72,6 +72,31 @@ router.post('/sync-rss', async (req, res) => {
   }
 });
 
+router.patch('/:id', async (req, res) => {
+  try {
+    const { category, is_featured, title } = req.body || {};
+    const { rows } = await pool.query(
+      `UPDATE videos
+       SET category = COALESCE($1, category),
+           is_featured = COALESCE($2, is_featured),
+           title = COALESCE($3, title)
+       WHERE id = $4
+       RETURNING *`,
+      [
+        category !== undefined ? String(category).trim() : null,
+        is_featured !== undefined ? Boolean(is_featured) : null,
+        title !== undefined ? String(title).trim() : null,
+        req.params.id,
+      ]
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'Video not found' });
+    res.json({ video: rows[0] });
+  } catch (err) {
+    console.error('Update video error:', err);
+    res.status(500).json({ error: 'Failed to update video' });
+  }
+});
+
 router.delete('/:id', async (req, res) => {
   try {
     await pool.query('DELETE FROM videos WHERE id = $1', [req.params.id]);

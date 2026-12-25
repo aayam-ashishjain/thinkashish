@@ -2,7 +2,7 @@ import { Router } from 'express';
 import pool from '../db.js';
 
 const router = Router();
-const ALLOWED_KEYS = new Set(['general', 'theme', 'adsense', 'menus', 'homepage', 'resume', 'integrations']);
+const ALLOWED_KEYS = new Set(['general', 'theme', 'adsense', 'menus', 'homepage', 'resume', 'mailing']);
 
 router.get('/', async (_req, res) => {
   try {

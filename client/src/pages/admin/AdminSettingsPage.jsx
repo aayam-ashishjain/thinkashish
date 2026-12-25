@@ -1,8 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { Image as ImageIcon, Save, Trash2, Upload } from 'lucide-react';
+import { Image as ImageIcon, MessageCircle, Save, Trash2, Upload } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { useSite } from '../../context/SiteContext';
 import MediaPickerModal, { uploadToCloudinary } from '../../components/admin/MediaPickerModal';
+
+const DEFAULT_WHATSAPP = {
+  enabled: false,
+  channelUrl: '',
+  label: 'WhatsApp Channel',
+  tooltip: 'Join my WhatsApp Channel for instant updates',
+  position: 'bottom-right',
+  showScrollTop: true,
+  directChatEnabled: false,
+  chatNumber: '',
+  chatPrefill: 'Hi, I visited your website and would like to connect.',
+};
 
 export default function AdminSettingsPage() {
   const { refreshSite } = useSite();
@@ -15,12 +27,26 @@ export default function AdminSettingsPage() {
 
   useEffect(() => {
     apiFetch('/api/admin/settings').then((res) => {
-      setGeneral(res.config?.general || { social: {}, seo: {} });
-      setAdsense(res.config?.adsense || { enabled: false, publisherId: '', adsTxt: '', slots: { header: {}, midArticle: {}, sidebar: {}, footer: {} } });
+      const g = res.config?.general || { social: {}, seo: {} };
+      setGeneral({
+        ...g,
+        whatsapp: { ...DEFAULT_WHATSAPP, ...(g.whatsapp || {}) },
+      });
+      setAdsense(
+        res.config?.adsense || {
+          enabled: false,
+          publisherId: '',
+          adsTxt: '',
+          slots: { header: {}, midArticle: {}, sidebar: {}, footer: {} },
+        }
+      );
     });
   }, []);
 
   if (!general || !adsense) return <div>Loading settings...</div>;
+
+  const wa = general.whatsapp || DEFAULT_WHATSAPP;
+  const setWa = (patch) => setGeneral((prev) => ({ ...prev, whatsapp: { ...(prev.whatsapp || DEFAULT_WHATSAPP), ...patch } }));
 
   async function handleLogoUpload(e) {
     const file = e.target.files?.[0];
@@ -47,7 +73,7 @@ export default function AdminSettingsPage() {
         apiFetch('/api/admin/settings/adsense', { method: 'PUT', body: JSON.stringify({ value: adsense }) }),
       ]);
       await refreshSite();
-      setMsg('Site settings, Logo, Punch Line & Google AdSense configuration saved.');
+      setMsg('Site settings, WhatsApp Channel floating buttons & Google AdSense saved live.');
     } catch (error) {
       setErr(error.message);
     }
@@ -55,14 +81,117 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="space-y-8 max-w-4xl">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Site Settings &amp; Google AdSense</h1>
-        <button onClick={save} className="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold inline-flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Site Settings, WhatsApp Channel &amp; AdSense</h1>
+        <button onClick={save} className="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-blue-700">
           <Save className="w-4 h-4" /> Save All
         </button>
       </div>
       {msg && <div className="p-3 rounded-xl bg-emerald-500/15 text-emerald-500 text-sm">{msg}</div>}
       {err && <div className="p-3 rounded-xl bg-rose-500/15 text-rose-500 text-sm">{err}</div>}
+
+      {/* WhatsApp Channel & Floating Buttons */}
+      <section className="rounded-2xl border border-emerald-500/30 bg-white dark:bg-slate-900 p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-bold flex items-center gap-2">
+              <MessageCircle className="w-4 h-4 text-[#25D366]" /> WhatsApp Channel &amp; Floating Buttons
+            </h2>
+            <p className="text-xs text-slate-500">
+              Configure the floating WhatsApp Channel button (and optional direct WhatsApp chat + back-to-top button) shown across all public pages.
+            </p>
+          </div>
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={Boolean(wa.enabled)} onChange={(e) => setWa({ enabled: e.target.checked })} />
+            Enable Floating Channel Button
+          </label>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-semibold mb-1">WhatsApp Channel Invite URL</label>
+            <input
+              placeholder="https://whatsapp.com/channel/0029VaXXXXXXXXXXXXXX"
+              value={wa.channelUrl || ''}
+              onChange={(e) => setWa({ channelUrl: e.target.value })}
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm font-mono"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Button Label</label>
+            <input
+              placeholder="WhatsApp Channel"
+              value={wa.label || ''}
+              onChange={(e) => setWa({ label: e.target.value })}
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Subtitle / Tooltip</label>
+            <input
+              placeholder="Join for instant article & video alerts"
+              value={wa.tooltip || ''}
+              onChange={(e) => setWa({ tooltip: e.target.value })}
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Floating Corner Position</label>
+            <select
+              value={wa.position || 'bottom-right'}
+              onChange={(e) => setWa({ position: e.target.value })}
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+            >
+              <option value="bottom-right">Bottom Right</option>
+              <option value="bottom-left">Bottom Left</option>
+            </select>
+          </div>
+          <div className="flex flex-col justify-center gap-2 pt-2">
+            <label className="flex items-center gap-2 text-xs font-semibold">
+              <input type="checkbox" checked={wa.showScrollTop !== false} onChange={(e) => setWa({ showScrollTop: e.target.checked })} />
+              Show Back-to-Top floating button on scroll
+            </label>
+            <label className="flex items-center gap-2 text-xs font-semibold">
+              <input type="checkbox" checked={Boolean(wa.directChatEnabled)} onChange={(e) => setWa({ directChatEnabled: e.target.checked })} />
+              Also show Direct WhatsApp Chat button
+            </label>
+          </div>
+        </div>
+
+        {wa.directChatEnabled && (
+          <div className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div>
+              <label className="block text-xs font-semibold mb-1">WhatsApp Number (with country code, e.g. 9198XXXXXXXX)</label>
+              <input
+                placeholder="9198XXXXXXXX"
+                value={wa.chatNumber || ''}
+                onChange={(e) => setWa({ chatNumber: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">Pre-filled Chat Greeting</label>
+              <input
+                value={wa.chatPrefill || ''}
+                onChange={(e) => setWa({ chatPrefill: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Live Pill Preview */}
+        <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-[11px] uppercase tracking-wider text-slate-400">Floating Pill Preview</span>
+          <span className="inline-flex items-center gap-2.5 rounded-full bg-[#25D366] text-slate-950 font-bold px-4 py-2 shadow-md">
+            <MessageCircle className="w-4 h-4" />
+            <span className="flex flex-col leading-tight text-left">
+              <span className="text-xs font-extrabold">{wa.label || 'WhatsApp Channel'}</span>
+              {wa.tooltip && <span className="text-[10px] font-medium opacity-80">{wa.tooltip}</span>}
+            </span>
+          </span>
+        </div>
+      </section>
 
       {/* Brand Logo & Punch Line */}
       <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
@@ -157,7 +286,7 @@ export default function AdminSettingsPage() {
       </section>
 
       <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-bold">Google AdSense Manager</h2>
             <p className="text-xs text-slate-500">Auto-injects AdSense script at Cloudflare Edge and serves /ads.txt live.</p>

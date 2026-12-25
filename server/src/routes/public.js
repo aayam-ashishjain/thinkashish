@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import pool from '../db.js';
-import { buildEmailHtml, canSendDirectEmail, getMailingConfig, sendEmail, syncSubscriberToExternalProvider } from '../utils/mailer.js';
+import { generateUnsubscribeToken, sendWelcomeEmailIfEnabled, syncSubscriberToExternalProviders } from '../utils/mailer.js';
 
 const router = Router();
 
@@ -59,24 +59,12 @@ router.get('/bootstrap', async (_req, res) => {
       getAllConfig(),
       getManagedCategoriesWithCounts(),
     ]);
-    const rawWhatsapp = config.integrations?.whatsapp || {};
     res.json({
       general: config.general || {},
       theme: config.theme || {},
       adsense: config.adsense || {},
       menus: config.menus || { header: [], footer: [] },
       homepage: config.homepage || { sections: [] },
-      whatsapp: {
-        enabled: Boolean(rawWhatsapp.enabled),
-        channelUrl: rawWhatsapp.channelUrl || '',
-        channelLabel: rawWhatsapp.channelLabel || 'Join WhatsApp Channel',
-        showDirectChat: Boolean(rawWhatsapp.showDirectChat),
-        phoneNumber: rawWhatsapp.phoneNumber || '',
-        prefillMessage: rawWhatsapp.prefillMessage || '',
-        position: rawWhatsapp.position === 'left' ? 'left' : 'right',
-        showNewsletterFab: rawWhatsapp.showNewsletterFab !== false,
-        showScrollTop: rawWhatsapp.showScrollTop !== false,
-      },
       categories,
     });
   } catch (err) {
@@ -382,17 +370,37 @@ router.get('/resume', async (_req, res) => {
   }
 });
 
-// Public Videos
+// Public Videos (supports single/multi-category & featured filtering)
 router.get('/videos', async (req, res) => {
   try {
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 24));
-    const { category } = req.query;
+    const { category, categories, featured } = req.query;
+    const conditions = [];
     const params = [];
-    let where = '';
-    if (category) {
-      params.push(category);
-      where = `WHERE category = $1`;
+
+    const rawCats = [];
+    if (Array.isArray(category)) rawCats.push(...category);
+    else if (typeof category === 'string' && category.trim()) rawCats.push(category);
+
+    if (Array.isArray(categories)) rawCats.push(...categories);
+    else if (typeof categories === 'string' && categories.trim()) {
+      rawCats.push(...categories.split(','));
     }
+
+    const cleanCats = Array.from(new Set(rawCats.map((c) => String(c).trim()).filter(Boolean)));
+    if (cleanCats.length === 1) {
+      params.push(cleanCats[0]);
+      conditions.push(`category = $${params.length}`);
+    } else if (cleanCats.length > 1) {
+      params.push(cleanCats);
+      conditions.push(`category = ANY($${params.length}::text[])`);
+    }
+
+    if (featured === 'true') {
+      conditions.push('is_featured = TRUE');
+    }
+
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     params.push(limit);
     const { rows } = await pool.query(
       `SELECT * FROM videos ${where}
@@ -437,78 +445,46 @@ router.post('/leads', formLimiter, async (req, res) => {
   }
 });
 
-// Newsletter Subscription (Neon + External Provider Sync + Optional Welcome Email)
+// Newsletter Subscription (Neon DB + External Provider Sync + Welcome Email)
 router.post('/newsletter', formLimiter, async (req, res) => {
   try {
-    const { email, name, source = 'website', website_hp } = req.body || {};
+    const { email, name = '', source = 'website', tags = [], website_hp } = req.body || {};
     if (website_hp) return res.status(201).json({ message: 'Subscribed!' });
     const cleanEmail = String(email || '').trim().toLowerCase();
-    const cleanName = String(name || '').trim();
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return res.status(400).json({ error: 'Enter a valid email address.' });
     }
+    const cleanName = String(name || '').trim();
+    const cleanTags = Array.isArray(tags) ? tags.map((t) => String(t).trim()).filter(Boolean) : [];
+    const token = generateUnsubscribeToken();
 
-    let subRow = null;
+    let savedToken = token;
     try {
       const { rows } = await pool.query(
-        `INSERT INTO newsletter_subscribers (email, name, status, source)
-         VALUES ($1, $2, 'active', $3)
+        `INSERT INTO newsletter_subscribers (email, name, status, tags, source, unsubscribe_token)
+         VALUES ($1, $2, 'active', $3, $4, $5)
          ON CONFLICT (email) DO UPDATE SET
            status = 'active',
+           unsubscribed_at = NULL,
            name = COALESCE(NULLIF(EXCLUDED.name, ''), newsletter_subscribers.name),
-           unsubscribed_at = NULL
-         RETURNING id, email, name, unsubscribe_token`,
-        [cleanEmail, cleanName, String(source).slice(0, 60)]
+           unsubscribe_token = COALESCE(newsletter_subscribers.unsubscribe_token, EXCLUDED.unsubscribe_token)
+         RETURNING unsubscribe_token`,
+        [cleanEmail, cleanName, cleanTags, String(source || 'website').slice(0, 60), token]
       );
-      subRow = rows[0];
+      savedToken = rows[0]?.unsubscribe_token || token;
     } catch {
-      // Fallback if migration_v3_mailing.sql has not been applied yet
-      const { rows } = await pool.query(
+      // Fallback if migration_v3.sql has not been applied yet
+      await pool.query(
         `INSERT INTO newsletter_subscribers (email, name, status)
          VALUES ($1, $2, 'active')
-         ON CONFLICT (email) DO UPDATE SET
-           status = 'active',
-           name = COALESCE(NULLIF(EXCLUDED.name, ''), newsletter_subscribers.name)
-         RETURNING id, email, name`,
+         ON CONFLICT (email) DO UPDATE SET status = 'active', name = COALESCE(NULLIF(EXCLUDED.name, ''), newsletter_subscribers.name)`,
         [cleanEmail, cleanName]
       );
-      subRow = rows[0];
     }
 
-    // Fire-and-forget external provider sync + welcome email so subscription stays instant
-    getMailingConfig()
-      .then(async (cfg) => {
-        if (cfg.provider && cfg.provider !== 'none') {
-          try {
-            const sync = await syncSubscriberToExternalProvider({ email: cleanEmail, name: cleanName }, cfg);
-            if (sync?.externalId && subRow?.id) {
-              await pool
-                .query('UPDATE newsletter_subscribers SET external_id = $1 WHERE id = $2', [sync.externalId, subRow.id])
-                .catch(() => {});
-            }
-          } catch (syncErr) {
-            console.warn('External mailing sync warning:', syncErr.message);
-          }
-
-          if (cfg.welcomeEmailEnabled && canSendDirectEmail(cfg)) {
-            const unsubUrl = subRow?.unsubscribe_token
-              ? `${cfg.siteUrl || ''}/unsubscribe?token=${encodeURIComponent(subRow.unsubscribe_token)}`
-              : '';
-            const html = buildEmailHtml({
-              subject: cfg.welcomeSubject,
-              previewText: cfg.welcomeSubject,
-              bodyHtml: cfg.welcomeHtml,
-              siteName: cfg.siteName,
-              siteUrl: cfg.siteUrl,
-              unsubscribeUrl: unsubUrl,
-            });
-            sendEmail({ to: cleanEmail, toName: cleanName, subject: cfg.welcomeSubject, html }, cfg).catch((e) =>
-              console.warn('Welcome email warning:', e.message)
-            );
-          }
-        }
-      })
-      .catch(() => {});
+    // Fire-and-forget external sync & welcome email so signup stays snappy
+    syncSubscriberToExternalProviders({ email: cleanEmail, name: cleanName, source, tags: cleanTags }).catch(() => {});
+    sendWelcomeEmailIfEnabled({ email: cleanEmail, name: cleanName, unsubscribeToken: savedToken }).catch(() => {});
 
     res.status(201).json({ message: 'Subscribed! Welcome aboard.' });
   } catch (err) {
@@ -517,43 +493,28 @@ router.post('/newsletter', formLimiter, async (req, res) => {
   }
 });
 
-// 1-Click Unsubscribe via unique token
+// 1-Click Unsubscribe endpoint
 router.post('/newsletter/unsubscribe', async (req, res) => {
   try {
     const token = String(req.body?.token || req.query?.token || '').trim();
     if (!token) return res.status(400).json({ error: 'Missing unsubscribe token.' });
     if (token === 'test-preview') {
-      return res.json({ ok: true, email: 'test@example.com', message: 'Test unsubscribe preview verified.' });
+      return res.json({ ok: true, email: 'test@example.com', message: 'Test unsubscribe preview works cleanly.' });
     }
     const { rows } = await pool.query(
       `UPDATE newsletter_subscribers
        SET status = 'unsubscribed', unsubscribed_at = NOW()
-       WHERE unsubscribe_token = $1::uuid
+       WHERE unsubscribe_token = $1
        RETURNING email`,
       [token]
     );
-    if (!rows[0]) return res.status(404).json({ error: 'Subscription link not found or already removed.' });
-    res.json({ ok: true, email: rows[0].email, message: 'You have been unsubscribed.' });
-  } catch {
-    res.status(400).json({ error: 'Invalid unsubscribe link.' });
-  }
-});
-
-router.post('/newsletter/resubscribe', async (req, res) => {
-  try {
-    const token = String(req.body?.token || '').trim();
-    if (!token) return res.status(400).json({ error: 'Missing token.' });
-    const { rows } = await pool.query(
-      `UPDATE newsletter_subscribers
-       SET status = 'active', unsubscribed_at = NULL
-       WHERE unsubscribe_token = $1::uuid
-       RETURNING email`,
-      [token]
-    );
-    if (!rows[0]) return res.status(404).json({ error: 'Subscriber not found.' });
-    res.json({ ok: true, email: rows[0].email, message: 'Welcome back! Your subscription is active again.' });
-  } catch {
-    res.status(400).json({ error: 'Could not restore subscription.' });
+    if (!rows[0]) {
+      return res.status(404).json({ error: 'Unsubscribe link is invalid or already expired.' });
+    }
+    res.json({ ok: true, email: rows[0].email, message: 'You have been unsubscribed cleanly.' });
+  } catch (err) {
+    console.error('Unsubscribe error:', err);
+    res.status(500).json({ error: 'Could not process unsubscribe request.' });
   }
 });
 

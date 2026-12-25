@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, NavLink, Navigate, Outlet } from 'react-router-dom';
 import {
-  ExternalLink,
   FileText,
   FolderKanban,
   Home,
@@ -18,6 +17,7 @@ import {
   Users,
   X,
   Youtube,
+  ExternalLink,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -27,13 +27,13 @@ const NAV_ITEMS = [
   { to: '/admin/categories', label: 'Categories', icon: FolderKanban },
   { to: '/admin/frontpage', label: 'Front Page & Theme', icon: Paintbrush },
   { to: '/admin/menus', label: 'Menus', icon: ListTree },
-  { to: '/admin/mailing', label: 'Mailing & WhatsApp', icon: Mail },
+  { to: '/admin/mailing-list', label: 'Mailing List', icon: Mail },
   { to: '/admin/crm', label: 'CRM Leads', icon: Users },
   { to: '/admin/comments', label: 'Comments', icon: MessageSquare },
   { to: '/admin/resume', label: 'Resume', icon: UserCheck },
   { to: '/admin/videos', label: 'YouTube Hub', icon: Youtube },
   { to: '/admin/media', label: 'Media Library', icon: Image },
-  { to: '/admin/settings', label: 'Settings & AdSense', icon: Settings },
+  { to: '/admin/settings', label: 'Settings & WhatsApp', icon: Settings },
 ];
 
 export default function AdminLayout() {
@@ -48,7 +48,7 @@ export default function AdminLayout() {
   }
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-slate-900 text-slate-200">
+    <div className="h-full flex flex-col bg-slate-900 text-slate-200 border-r border-slate-800">
       <div className="p-5 border-b border-slate-800 flex items-center justify-between">
         <Link to="/admin" onClick={() => setDrawerOpen(false)} className="font-bold text-white tracking-tight flex items-center gap-2">
           <Home className="w-4 h-4 text-blue-400" /> ThinkPress CMS
@@ -57,12 +57,7 @@ export default function AdminLayout() {
           <a href="/" target="_blank" rel="noreferrer" title="View Live Site" className="text-slate-400 hover:text-white p-1">
             <ExternalLink className="w-4 h-4" />
           </a>
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(false)}
-            className="lg:hidden text-slate-400 hover:text-white p-1"
-            aria-label="Close sidebar"
-          >
+          <button onClick={() => setDrawerOpen(false)} className="lg:hidden text-slate-400 hover:text-white p-1" aria-label="Close sidebar">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -104,34 +99,36 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      {/* Mobile / Tablet Top Bar */}
-      <div className="lg:hidden sticky top-0 z-30 h-14 px-4 bg-slate-900 text-white border-b border-slate-800 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            className="p-2 -ml-2 rounded-lg hover:bg-slate-800"
-            aria-label="Open admin menu"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-          <Link to="/admin" className="font-bold text-sm tracking-tight">ThinkPress Admin</Link>
-        </div>
-        <a href="/" target="_blank" rel="noreferrer" className="text-xs text-slate-300 hover:text-white inline-flex items-center gap-1">
-          Live Site <ExternalLink className="w-3.5 h-3.5" />
+      {/* Mobile / Tablet Topbar */}
+      <header className="lg:hidden sticky top-0 z-30 h-14 px-4 bg-slate-900 text-white border-b border-slate-800 flex items-center justify-between">
+        <button
+          onClick={() => setDrawerOpen(true)}
+          className="p-2 -ml-2 rounded-lg text-slate-300 hover:bg-slate-800"
+          aria-label="Open admin menu"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+        <Link to="/admin" className="font-bold text-sm tracking-tight">ThinkPress Admin</Link>
+        <a href="/" target="_blank" rel="noreferrer" className="p-2 -mr-2 text-slate-300 hover:text-white" aria-label="View live site">
+          <ExternalLink className="w-4 h-4" />
         </a>
-      </div>
+      </header>
 
-      {/* Mobile Slide-Over Drawer */}
+      {/* Mobile / Tablet Slide-Over Drawer */}
       {drawerOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs" onClick={() => setDrawerOpen(false)} />
-          <aside className="relative w-72 max-w-[85vw] h-full shadow-2xl z-10">{sidebarContent}</aside>
+          <div className="w-72 max-w-[85vw] h-full shadow-2xl">{sidebarContent}</div>
+          <button
+            type="button"
+            aria-label="Close drawer backdrop"
+            onClick={() => setDrawerOpen(false)}
+            className="flex-1 bg-black/60 backdrop-blur-xs"
+          />
         </div>
       )}
 
-      {/* Desktop Sticky Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-slate-800 sticky top-0 h-screen">
+      {/* Desktop Fixed Sidebar */}
+      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
